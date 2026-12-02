@@ -33,12 +33,14 @@ var webFS embed.FS
 const (
 	appName   = "Dorm Movie Log"
 	password  = "1234"
-	port      = 8080
 	pingReply = "dorm-movie-log-ok"
 	cookieKey = "dml_session"
 )
 
 var crew = []string{"Jake", "Liam", "Owen"}
+
+// port the site listens on: 8080, or another one (-port) for a dev build while the installed app runs
+var port = 8080
 
 type Item struct {
 	ID string         `json:"id"`
@@ -952,6 +954,7 @@ func alreadyRunning() bool {
 func main() {
 	background := flag.Bool("background", false, "start without opening the browser (used at Windows startup)")
 	dirFlag := flag.String("data", "", "folder for data.json (default: %LOCALAPPDATA%\\DormMovieLog)")
+	flag.IntVar(&port, "port", port, "port to listen on (a dev build uses another while the installed app holds 8080)")
 	flag.Parse()
 
 	local := fmt.Sprintf("http://localhost:%d", port)

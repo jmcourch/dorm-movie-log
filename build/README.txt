@@ -29,6 +29,14 @@ Ratings
   stars. The badge shows the crew's average and how many of you rated it.
   "Top rated" in the sort menu puts the best ones first.
 
+The poster reel and Spin for tonight
+  The posters at the top turn by themselves. Drag or swipe them, tap a
+  poster to bring it to the front, and tap the front one to open it.
+  Switch between Top rated, Recent and Up next above the reel.
+  Can't decide what to watch? "Spin for tonight" spins the Up next list
+  and lands on a random pick.
+  Prefer posters to tickets? Tap "Posters" next to the sort menu.
+
 Posters and smart search
   Posters are looked up automatically (the laptop needs internet for that,
   and everyone's browser needs internet to show them). If one is wrong,

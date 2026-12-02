@@ -8,6 +8,8 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - Devices are remembered by IP address (plus a browser cookie), so friends don't have to keep signing in
 - Add, edit, move and remove titles on both lists; changes show up for everyone within ~5 seconds
 - Per-person star ratings with an average, notes, watched dates, "added by"
+- A poster reel in the header: drag or swipe it, tap a poster to bring it forward, switch between Top rated, Recent and Up next, or hit "Spin for tonight" to land on a random Up next pick
+- Tickets or a poster wall; on a computer the page uses the full width (2–3 columns of tickets, a centred details dialog with a big poster)
 - Data stored in `%LOCALAPPDATA%\DormMovieLog\data.json` (previous save kept as `data.json.bak`)
 
 ## How it's built
@@ -45,7 +47,7 @@ makensis build/installer.nsi
 Run locally for development (opens the browser, uses a data folder you choose). Build to a fixed path rather than `go run`, which makes a new exe in a temp folder each time, so Windows Firewall asks again on every run:
 
 ```powershell
-go build -o build/dml-dev.exe .; if ($?) { build/dml-dev.exe -data .\devdata }
+go build -o build/dml-dev.exe .; if ($?) { build/dml-dev.exe -data .\devdata -port 8081 }
 ```
 
 ## API
