@@ -15,6 +15,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,6 +49,10 @@ type Item struct {
 	D  string         `json:"d"`  // date watched, YYYY-MM-DD
 	By string         `json:"by"` // who added it
 	At int64          `json:"at"` // when added (unix)
+	// poster image URL; "" = not looked up yet, "-" = none found
+	P string `json:"p,omitempty"`
+	// TMDB id ("movie/949", "tv/1396") when picked from smart search
+	TM string `json:"tm,omitempty"`
 }
 
 type Store struct {
@@ -56,6 +61,8 @@ type Store struct {
 	Items  []Item            `json:"items"`
 	IPs    map[string]string `json:"ips"`    // remembered devices: IP -> name
 	Tokens map[string]string `json:"tokens"` // browser cookies: token -> name
+	// TMDB API key or read access token for smart search; never sent to browsers
+	TMDB string `json:"tmdb,omitempty"`
 }
 
 var (
@@ -186,6 +193,13 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 func fail(w http.ResponseWriter, code int, msg string) { writeJSON(w, code, map[string]string{"error": msg}) }
 
 func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
+	// Requiring a JSON content type means other websites open in someone's browser can't
+	// post here behind their back (browsers won't send it cross-site without permission),
+	// which matters because devices are also recognized by their network address.
+	if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		fail(w, 415, "Bad request")
+		return false
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
 		fail(w, 400, "Bad request")
@@ -257,22 +271,399 @@ func findLocked(id string) int {
 	return -1
 }
 
-func dupLocked(title, exceptID string) *Item {
+// dupLocked finds another item that is the same title: same TMDB id, or same name with
+// the same year (a missing year counts as a match, so "Heat" and "Heat 1995" collide).
+func dupLocked(title, year, tm, exceptID string) *Item {
 	for i := range st.Items {
-		if st.Items[i].ID != exceptID && strings.EqualFold(st.Items[i].T, title) {
-			return &st.Items[i]
+		x := &st.Items[i]
+		if x.ID == exceptID {
+			continue
+		}
+		if tm != "" && x.TM == tm {
+			return x
+		}
+		if strings.EqualFold(x.T, title) && (year == "" || x.Y == "" || x.Y == year) {
+			return x
 		}
 	}
 	return nil
 }
 
+// okRestoreID accepts only ids this server could have handed out ("m1".."m<seq>"),
+// so an undo can never collide with an id given to a future item.
+func okRestoreID(id string) bool {
+	var n int
+	if _, err := fmt.Sscanf(id, "m%d", &n); err != nil || fmt.Sprintf("m%d", n) != id {
+		return false
+	}
+	return n >= 1 && n <= st.Seq
+}
+
+func okTM(s string) bool {
+	kind, id, _ := strings.Cut(s, "/")
+	if (kind != "movie" && kind != "tv") || id == "" || len(id) > 10 {
+		return false
+	}
+	for _, c := range id {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// ---------- posters ----------
+
+// Posters come from TMDB when a key is set, else Wikipedia's search API (no key needed). A background worker fills in
+// any item whose poster is "" and stores the image link, or "-" when nothing matched.
+
+var posterWake = make(chan struct{}, 1)
+
+func wakePosters() {
+	select {
+	case posterWake <- struct{}{}:
+	default:
+	}
+}
+
+func okPoster(s string) bool {
+	if len(s) > 500 {
+		return false
+	}
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
+}
+
+var posterClient = &http.Client{Timeout: 10 * time.Second}
+
+// findPoster returns an artwork URL, or "" with a nil error when nothing matched.
+// It uses TMDB when a key is set up, otherwise Wikipedia.
+func findPoster(key, title, year, kind string) (string, error) {
+	if key != "" {
+		p, err := tmdbPoster(key, title, year, kind)
+		if err != errBadKey {
+			return p, err
+		}
+	}
+	return wikiPoster(title, year, kind)
+}
+
+func wikiPoster(title, year, kind string) (string, error) {
+	term := title
+	if i := strings.Index(term, "("); i > 0 {
+		term = term[:i] // "Chainsaw Man (the series)" -> "Chainsaw Man"
+	}
+	term = strings.TrimSpace(term)
+	want := strings.ToLower(term)
+	term = strings.TrimSpace(term + " " + year)
+	if kind == "show" {
+		term += " TV series"
+	} else {
+		term += " film"
+	}
+	q := url.Values{
+		"action": {"query"}, "format": {"json"},
+		"generator": {"search"}, "gsrsearch": {term}, "gsrlimit": {"5"},
+		"prop": {"pageimages"}, "piprop": {"thumbnail"}, "pithumbsize": {"400"},
+		"pilicense": {"any"}, // posters are non-free images, so ask for any license
+	}
+	req, _ := http.NewRequest("GET", "https://en.wikipedia.org/w/api.php?"+q.Encode(), nil)
+	req.Header.Set("User-Agent", "DormMovieLog/1.0 (personal movie list app)")
+	res, err := posterClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return "", fmt.Errorf("wikipedia: %s", res.Status)
+	}
+	var out struct {
+		Query struct {
+			Pages map[string]struct {
+				Title     string `json:"title"`
+				Index     int    `json:"index"` // search rank, 1 = best
+				Thumbnail struct {
+					Source string `json:"source"`
+				} `json:"thumbnail"`
+			} `json:"pages"`
+		} `json:"query"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&out); err != nil {
+		return "", err
+	}
+	// An article named after the title wins ("Heat (1995 film)" for "Heat"), then
+	// one that starts with it, then plain search rank.
+	best, bestScore := "", -1<<30
+	for _, p := range out.Query.Pages {
+		if p.Thumbnail.Source == "" {
+			continue
+		}
+		name, suffix := strings.ToLower(p.Title), ""
+		if i := strings.Index(name, " ("); i > 0 {
+			name, suffix = name[:i], name[i:]
+		}
+		// "(soundtrack)", "(novel)", "(video game)" articles are not the movie or show itself.
+		itself := suffix == "" || strings.Contains(suffix, "film") || strings.Contains(suffix, "series")
+		score := -p.Index
+		if itself && name == want {
+			score += 100
+		} else if itself && strings.HasPrefix(name, want) {
+			score += 50
+		}
+		if score > bestScore {
+			best, bestScore = p.Thumbnail.Source, score
+		}
+	}
+	if u, err := url.Parse(best); err == nil && best != "" {
+		u.RawQuery = "" // drop Wikipedia's tracking parameters
+		best = u.String()
+	}
+	return best, nil
+}
+
+// ---------- TMDB (smart search) ----------
+
+var errBadKey = errors.New("TMDB didn't accept the key")
+
+func tmdbGet(key, path string, q url.Values) (*http.Response, error) {
+	if q == nil {
+		q = url.Values{}
+	}
+	req, _ := http.NewRequest("GET", "https://api.themoviedb.org/3"+path, nil)
+	if strings.HasPrefix(key, "eyJ") { // v4 read access token
+		req.Header.Set("Authorization", "Bearer "+key)
+	} else { // v3 API key
+		q.Set("api_key", key)
+	}
+	req.URL.RawQuery = q.Encode()
+	req.Header.Set("Accept", "application/json")
+	return posterClient.Do(req)
+}
+
+type tmdbResult struct {
+	ID        int    `json:"id"`
+	MediaType string `json:"media_type"`
+	Title     string `json:"title"`
+	Name      string `json:"name"`
+	Released  string `json:"release_date"`
+	FirstAir  string `json:"first_air_date"`
+	Poster    string `json:"poster_path"`
+}
+
+// Hit is one smart-search suggestion, in the same short field names as Item.
+type Hit struct {
+	T  string `json:"t"`
+	Y  string `json:"y"`
+	K  string `json:"k"`
+	P  string `json:"p,omitempty"`
+	TM string `json:"tm"`
+}
+
+func (r tmdbResult) hit(media string) Hit {
+	h := Hit{T: r.Title, Y: r.Released, K: "movie"}
+	if media == "tv" {
+		h.T, h.Y, h.K = r.Name, r.FirstAir, "show"
+	}
+	if len(h.Y) > 4 {
+		h.Y = h.Y[:4]
+	}
+	if r.Poster != "" {
+		h.P = "https://image.tmdb.org/t/p/w342" + r.Poster
+	}
+	h.TM = fmt.Sprintf("%s/%d", media, r.ID)
+	return h
+}
+
+func tmdbSearch(key, path string, q url.Values) ([]tmdbResult, error) {
+	res, err := tmdbGet(key, path, q)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == 401 {
+		return nil, errBadKey
+	}
+	if res.StatusCode != 200 {
+		return nil, fmt.Errorf("tmdb: %s", res.Status)
+	}
+	var out struct {
+		Results []tmdbResult `json:"results"`
+	}
+	err = json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&out)
+	return out.Results, err
+}
+
+func tmdbPoster(key, title, year, kind string) (string, error) {
+	if i := strings.Index(title, "("); i > 0 {
+		title = strings.TrimSpace(title[:i]) // "Chainsaw Man (the series)" -> "Chainsaw Man"
+	}
+	path, yearKey := "/search/movie", "year"
+	if kind == "show" {
+		path, yearKey = "/search/tv", "first_air_date_year"
+	}
+	for _, y := range []string{year, ""} { // with the year first, then without
+		q := url.Values{"query": {title}, "include_adult": {"false"}}
+		if y != "" {
+			q.Set(yearKey, y)
+		}
+		rs, err := tmdbSearch(key, path, q)
+		if err != nil {
+			return "", err
+		}
+		for _, r := range rs {
+			if r.Poster != "" {
+				return "https://image.tmdb.org/t/p/w342" + r.Poster, nil
+			}
+		}
+		if year == "" {
+			break
+		}
+	}
+	return "", nil
+}
+
+func posterWorker() {
+	for {
+		mu.Lock()
+		var it Item
+		key := st.TMDB
+		found := false
+		for _, x := range st.Items {
+			if x.P == "" {
+				it, found = x, true
+				break
+			}
+		}
+		mu.Unlock()
+		if !found {
+			<-posterWake
+			continue
+		}
+		p, err := findPoster(key, it.T, it.Y, it.K)
+		if err != nil { // probably offline: try again later
+			log.Println("poster lookup:", err)
+			select {
+			case <-posterWake:
+			case <-time.After(2 * time.Minute):
+			}
+			continue
+		}
+		if p == "" {
+			p = "-"
+		}
+		mu.Lock()
+		if i := findLocked(it.ID); i >= 0 {
+			x := &st.Items[i]
+			if x.P == "" && x.T == it.T && x.Y == it.Y && x.K == it.K {
+				x.P = p
+				changedLocked()
+			}
+		}
+		mu.Unlock()
+		if key != "" {
+			time.Sleep(300 * time.Millisecond)
+		} else {
+			time.Sleep(3 * time.Second) // Wikipedia rate-limits faster lookups
+		}
+	}
+}
+
 // ---------- handlers ----------
+
+// sessionInfo is what the page needs to know about the server and this device.
+func sessionInfo(r *http.Request, user string) map[string]any {
+	mu.Lock()
+	search := st.TMDB != ""
+	mu.Unlock()
+	return map[string]any{"user": user, "crew": crew, "lan": lanURLs(), "search": search, "local": clientIP(r) == "127.0.0.1"}
+}
 
 func session(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	u := userLocked(r)
 	mu.Unlock()
-	writeJSON(w, 200, map[string]any{"user": u, "crew": crew, "lan": lanURLs()})
+	writeJSON(w, 200, sessionInfo(r, u))
+}
+
+// signedIn checks the caller without holding the lock afterwards (for handlers that go online).
+func signedIn(w http.ResponseWriter, r *http.Request) (user, key string, ok bool) {
+	mu.Lock()
+	user, key = userLocked(r), st.TMDB
+	mu.Unlock()
+	if user == "" {
+		fail(w, 401, "Please sign in")
+		return "", "", false
+	}
+	return user, key, true
+}
+
+func search(w http.ResponseWriter, r *http.Request) {
+	_, key, ok := signedIn(w, r)
+	if !ok {
+		return
+	}
+	if key == "" {
+		writeJSON(w, 200, map[string]any{"ready": false})
+		return
+	}
+	q := clean(r.URL.Query().Get("q"), 100)
+	hits := []Hit{}
+	if len([]rune(q)) >= 2 {
+		rs, err := tmdbSearch(key, "/search/multi", url.Values{"query": {q}, "include_adult": {"false"}, "language": {"en-US"}})
+		if err != nil {
+			log.Println("search:", err)
+			fail(w, 502, "Search isn't working right now. Press Enter to add what you typed.")
+			return
+		}
+		for _, x := range rs {
+			if x.MediaType == "movie" || x.MediaType == "tv" {
+				if h := x.hit(x.MediaType); h.T != "" {
+					hits = append(hits, h)
+				}
+			}
+			if len(hits) == 8 {
+				break
+			}
+		}
+	}
+	writeJSON(w, 200, map[string]any{"ready": true, "results": hits})
+}
+
+// setTMDB saves the smart search key. Only allowed from the laptop itself.
+func setTMDB(w http.ResponseWriter, r *http.Request) {
+	if _, _, ok := signedIn(w, r); !ok {
+		return
+	}
+	if clientIP(r) != "127.0.0.1" {
+		fail(w, 403, "Set this up on Jacob's laptop itself")
+		return
+	}
+	var in struct{ Key string }
+	if !readBody(w, r, &in) {
+		return
+	}
+	key := strings.TrimSpace(in.Key)
+	if key == "" || len(key) > 400 {
+		fail(w, 400, "Paste your TMDB key first")
+		return
+	}
+	res, err := tmdbGet(key, "/configuration", nil)
+	if err != nil {
+		fail(w, 502, "Couldn't reach TMDB. Check the laptop's internet connection.")
+		return
+	}
+	res.Body.Close()
+	if res.StatusCode != 200 {
+		fail(w, 400, "TMDB didn't accept that key. Copy it again from themoviedb.org → Settings → API.")
+		return
+	}
+	mu.Lock()
+	st.TMDB = key
+	saveLocked()
+	mu.Unlock()
+	wakePosters()
+	log.Println("smart search key saved")
+	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
 func login(w http.ResponseWriter, r *http.Request) {
@@ -297,7 +688,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 	mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieKey, Value: tok, Path: "/", MaxAge: 400 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 	log.Printf("login: %s from %s", name, clientIP(r))
-	writeJSON(w, 200, map[string]any{"user": name, "crew": crew, "lan": lanURLs()})
+	writeJSON(w, 200, sessionInfo(r, name))
 }
 
 func logout(w http.ResponseWriter, r *http.Request) {
@@ -344,7 +735,11 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 		fail(w, 400, "Type a title first")
 		return
 	}
-	if d := dupLocked(in.T, ""); d != nil {
+	in.Y = digits(in.Y)
+	if !okTM(in.TM) {
+		in.TM = ""
+	}
+	if d := dupLocked(in.T, in.Y, in.TM, ""); d != nil {
 		fail(w, 409, "Already on "+listName(d.L))
 		return
 	}
@@ -354,10 +749,24 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	if in.K != "show" {
 		in.K = "movie"
 	}
-	in.Y = digits(in.Y)
 	in.N = clean(in.N, 400)
-	restore := in.ID != "" && findLocked(in.ID) == -1 // undo of a delete keeps its details
-	if !restore {
+	if in.P != "-" && !okPoster(in.P) { // a smart-search pick brings its poster along
+		in.P = ""
+	}
+	restore := okRestoreID(in.ID) && findLocked(in.ID) == -1 // undo of a delete keeps its details
+	if restore {
+		ratings := map[string]int{}
+		for who, n := range in.R {
+			if who = clean(who, 24); who != "" && n >= 1 && n <= 5 {
+				ratings[who] = n
+			}
+		}
+		in.R = ratings
+		in.By = clean(in.By, 24)
+		if _, err := time.Parse("2006-01-02", in.D); err != nil {
+			in.D = ""
+		}
+	} else {
 		st.Seq++
 		in.ID = fmt.Sprintf("m%d", st.Seq)
 		in.By = user
@@ -373,6 +782,7 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	st.Items = append(st.Items, in)
 	changedLocked()
+	wakePosters()
 	log.Printf("%s added %q", user, in.T)
 	writeJSON(w, 200, listLocked())
 }
@@ -399,13 +809,20 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		}
 		return s, true
 	}
+	poster, setPoster := str("p")
+	poster = strings.TrimSpace(poster)
+	if setPoster && poster != "" && !okPoster(poster) {
+		fail(w, 400, "Poster needs to be an image link starting with http")
+		return
+	}
+	before := it.T + "|" + it.Y + "|" + it.K
 	if v, ok := str("t"); ok {
 		v = clean(v, 120)
 		if v == "" {
 			fail(w, 400, "Title can't be empty")
 			return
 		}
-		if d := dupLocked(v, it.ID); d != nil {
+		if d := dupLocked(v, it.Y, "", it.ID); d != nil {
 			fail(w, 409, "Already on "+listName(d.L))
 			return
 		}
@@ -416,6 +833,13 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	if v, ok := str("k"); ok && (v == "movie" || v == "show") {
 		it.K = v
+	}
+	if before != it.T+"|"+it.Y+"|"+it.K {
+		it.P = ""  // title, year or kind changed: look the poster up again
+		it.TM = "" // and it's no longer the exact TMDB pick
+	}
+	if setPoster {
+		it.P = poster // "" searches again
 	}
 	if v, ok := str("n"); ok {
 		it.N = clean(v, 400)
@@ -445,6 +869,9 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		}
 	}
 	changedLocked()
+	if it.P == "" {
+		wakePosters()
+	}
 	writeJSON(w, 200, listLocked())
 }
 
@@ -519,6 +946,7 @@ func main() {
 	mu.Lock()
 	load()
 	mu.Unlock()
+	go posterWorker()
 
 	sub, _ := fs.Sub(webFS, "web")
 	page, _ := fs.ReadFile(sub, "index.html")
@@ -532,6 +960,8 @@ func main() {
 	mux.HandleFunc("POST /api/items", authed(addItem))
 	mux.HandleFunc("PATCH /api/items/{id}", authed(patchItem))
 	mux.HandleFunc("DELETE /api/items/{id}", authed(deleteItem))
+	mux.HandleFunc("GET /api/search", search)
+	mux.HandleFunc("POST /api/tmdb", setTMDB)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")

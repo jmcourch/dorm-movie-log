@@ -18,6 +18,21 @@ Signing in
   unless they tap "Sign out" or their phone/laptop gets a new address
   and its cookie was cleared.
 
+Ratings
+  Tap a watched title's rating badge (or the title) and give it 1 to 5
+  stars. The badge shows the crew's average and how many of you rated it.
+  "Top rated" in the sort menu puts the best ones first.
+
+Posters and smart search
+  Posters are looked up automatically (the laptop needs internet for that,
+  and everyone's browser needs internet to show them). If one is wrong,
+  open the title and paste a different image link, or clear the box to
+  search again.
+  Smart search suggests the exact movie or show while you type a new title,
+  with poster and year. It needs a free key from themoviedb.org, set up once
+  on this laptop: click "Turn on smart search" at the bottom of the page and
+  follow the steps. Without it, typing a name and pressing Enter still works.
+
 Where your data lives
   %LOCALAPPDATA%\DormMovieLog\data.json   (the list)
   %LOCALAPPDATA%\DormMovieLog\data.json.bak  (previous save)

@@ -45,12 +45,22 @@ textarea{min-height:70px;resize:vertical}
 .tk::before{top:-9px}.tk::after{bottom:-9px}
 .stub{align-self:stretch;display:grid;place-content:center;text-align:center;border-right:2px dashed var(--line);font:400 24px/1 "Bebas Neue",Impact,sans-serif;color:var(--red)}
 .stub small{display:block;font:500 11px/1.2 Inter,sans-serif;color:var(--mute)}
-.main{display:block;text-align:left;border:0;background:none;padding:12px 14px;min-height:60px;cursor:pointer;width:100%}
+.main{display:flex;align-items:center;gap:12px;text-align:left;border:0;background:none;padding:10px 14px;min-height:60px;cursor:pointer;width:100%}
+.txt{display:block;min-width:0}
+.pos{flex:none;display:block;width:42px;height:63px;border-radius:5px;object-fit:cover;background:var(--soft);border:1px solid var(--line)}
+.pos.none{display:grid;place-content:center;font:400 22px/1 "Bebas Neue",Impact,sans-serif;color:var(--mute)}
+.pz{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:end}
+.pz .pos{width:80px;height:120px;border-radius:7px;font-size:40px}
+.pz .status{margin:6px 0 0}
 .tt{display:block;font-weight:600;font-size:16.5px;line-height:1.3}
 .mt{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .mt b{color:#d99a00;font-weight:600}
 .go{margin-right:10px;min-height:44px;padding:0 14px;border:1.5px solid var(--red);border-radius:22px;background:none;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
-.chev{padding-right:16px;color:var(--mute);font-size:22px}
+.score{display:grid;justify-items:center;gap:1px;margin-right:10px;min-width:64px;min-height:52px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer;line-height:1.1}
+.score b{font:400 24px/1 "Bebas Neue",Impact,sans-serif;color:#d99a00;letter-spacing:.02em}
+.score small{font-size:11px;color:var(--mute);white-space:nowrap}
+.score.none b{color:var(--red);font-size:20px}
+.avgl{display:block;font-size:13px;font-weight:500;color:var(--mute)}
 .empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:12px}
 .foot{font-size:13px;color:var(--mute);margin-top:18px;text-align:center}
 .scrim{position:fixed;inset:0;background:rgba(10,4,6,.5);z-index:5}
@@ -91,15 +101,27 @@ textarea{min-height:70px;resize:vertical}
 .lan b{color:var(--ink)}
 .stars button[disabled]{cursor:default;opacity:.85}
 .rp small{color:var(--mute);font-weight:400}
+.ac{position:relative}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:4;list-style:none;margin:0;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.25);max-height:min(60vh,440px);overflow:auto;min-width:min(340px,calc(100vw - 32px))}
+.sug li{display:flex;gap:12px;align-items:center;padding:6px 8px;border-radius:9px;cursor:pointer;min-height:56px}
+.sug li[aria-selected=true],.sug li:not(.note):hover{background:var(--soft)}
+.sug .pos{width:34px;height:51px;font-size:18px}
+.sug .s-t{display:block;font-weight:600;line-height:1.25}
+.sug .s-m{display:block;font-size:13px;color:var(--mute)}
+.sug .s-m b{color:var(--red);font-weight:600}
+.sug .note{display:block;min-height:0;padding:8px 10px;font-size:13px;color:var(--mute);cursor:default}
+.sug .note .link{min-height:32px}
+.steps{margin:8px 0 0;padding-left:22px}.steps li{margin:4px 0}
+.tmdb{display:block;margin-top:6px;font-size:12px}
 [hidden]{display:none!important}
-@media(max-width:600px){.add{grid-template-columns:84px auto minmax(0,1fr)}#aT{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) 128px}.go{padding:0 11px;font-size:13px}}
+@media(max-width:600px){.score .yo{display:none}.add{grid-template-columns:84px auto minmax(0,1fr)}.ac{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) 128px}.go{padding:0 11px;font-size:13px}}
 </style></head><body>
 <header class="band mq">
 <div class="sign"><div class="board">
 <p class="kick">Now showing in the dorm</p>
 <h1>Jake <i>·</i> Liam <i>·</i> Owen</h1>
 <p class="sub">Every movie and show we've watched since move-in</p>
-<div class="stats"><div><b id="nM">–</b><span>movies</span></div><div><b id="nS">–</b><span>shows</span></div><div><b id="nN">–</b><span>up next</span></div></div>
+<div class="stats"><div><b id="nW">–</b><span>watched</span></div><div><b id="nN">–</b><span>up next</span></div><div><b id="nA">–</b><span>crew average</span></div></div>
 </div></div>
 </header>
 
@@ -120,7 +142,7 @@ textarea{min-height:70px;resize:vertical}
 <div class="who"><span>Signed in as <b id="me"></b></span><button class="link" id="logout" type="button">Sign out</button></div>
 <div class="tabs" role="tablist"><button role="tab" data-tab="watched">Watched<em id="cW"></em></button><button role="tab" data-tab="next">Up next<em id="cN"></em></button></div>
 <form id="add" class="add" autocomplete="off">
-<input id="aT" placeholder="Add a movie or show" aria-label="Title" maxlength="120">
+<div class="ac"><input id="aT" placeholder="Add a movie or show" aria-label="Title" maxlength="120" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><ul id="sug" class="sug" role="listbox" aria-label="Suggestions" hidden></ul></div>
 <input id="aY" placeholder="Year" aria-label="Year" inputmode="numeric" maxlength="4">
 <div class="seg" id="aK"><button type="button" data-k="movie" aria-pressed="true">Movie</button><button type="button" data-k="show" aria-pressed="false">Show</button></div>
 <button class="btn" id="aGo" type="submit">Add</button>
@@ -128,7 +150,7 @@ textarea{min-height:70px;resize:vertical}
 <div class="tools"><input id="q" type="search" placeholder="Search this list" aria-label="Search"><select id="sort" aria-label="Sort"><option value="added">Order added</option><option value="az">A to Z</option><option value="rating">Top rated</option></select></div>
 <p id="status" class="status" role="status"></p>
 <ol id="list" class="tix"></ol>
-<p class="foot">Tap a title to rate it, add notes, fix the year or move it between lists. Everyone's changes show up within a few seconds.</p>
+<p class="foot">Tap a title to rate it, add notes, fix the year or move it between lists. Everyone's changes show up within a few seconds.<span id="sfoot"></span></p>
 </section>
 <p class="lan" id="lan"></p>
 </main>
@@ -142,12 +164,18 @@ textarea{min-height:70px;resize:vertical}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
-let CREW=['Jake','Liam','Owen'],me='',S={rev:0,items:[]};
+let CREW=['Jake','Liam','Owen'],me='',S={rev:0,items:[]},SEARCH=false,LOCAL=false;
 let tab=location.hash==='#up-next'?'next':'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='';
 const fmt=d=>{try{return new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}catch(e){return d}};
 const avg=i=>{const v=Object.values(i.r||{}).filter(n=>n>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
 const byId=id=>S.items.find(i=>i.id===id);
+const nRated=i=>Object.values(i.r||{}).filter(n=>n>0).length;
+const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avg(i).toFixed(1)+' from '+n+(n===1?' rating':' ratings'):'No ratings yet'};
+const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
+  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(avgText(i))+'"><b>'+(n?'★ '+avg(i).toFixed(1):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+mine+'</span>':''):'not yet')+'</small></button>'};
 const setStatus=t=>{$('#status').textContent=t||''};
+const poster=i=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="pos none" aria-hidden="true">'+esc((i.t||'?').replace(/^The /,'').charAt(0))+'</span>';
+const noPoster=e=>{if(e.target.tagName==='IMG')e.target.replaceWith(Object.assign(document.createElement('span'),{className:'pos none'}))};
 
 async function api(method,url,body){
   let r;
@@ -163,9 +191,10 @@ function apply(j){if(j&&j.items){S.items=j.items;S.rev=j.rev}render()}
 
 function render(){
   const W=S.items.filter(i=>i.l==='watched'),N=S.items.filter(i=>i.l==='next');
-  $('#nM').textContent=W.filter(i=>i.k!=='show').length;
-  $('#nS').textContent=W.filter(i=>i.k==='show').length;
+  $('#nW').textContent=W.length;
   $('#nN').textContent=N.length;
+  const rated=W.map(avg).filter(a=>a>0);
+  $('#nA').textContent=rated.length?'★ '+(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1):'–';
   $('#cW').textContent=W.length;$('#cN').textContent=N.length;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   $('#aGo').textContent=tab==='watched'?'Add to Watched':'Add to Up next';
@@ -179,9 +208,8 @@ function render(){
     return;
   }
   $('#list').innerHTML=rows.map(i=>{
-    const a=avg(i);
-    const meta=[esc(i.y),i.k==='show'?'Show':'Movie',a?'<b>★ '+a.toFixed(1)+'</b>':'',i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · ');
-    return '<li class="tk"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':'<span class="chev" aria-hidden="true">›</span>')+'</li>';
+    const meta=[esc(i.y),i.k==='show'?'Show':'Movie',i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · ');
+    return '<li class="tk"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':score(i))+'</li>';
   }).join('');
 }
 
@@ -215,9 +243,10 @@ function openSheet(id){
   const sh=$('#sheet');
   const added=i.by?'Added by '+esc(i.by)+(i.at?' on '+esc(fmt(new Date(i.at*1000).toISOString().slice(0,10))):''):'';
   sh.innerHTML='<div class="sh-h"><h2>'+(i.l==='next'?'Up next':'Watched')+'</h2><button class="btn" type="button" data-close>Done</button></div>'+
+  '<div class="pz">'+poster(i)+'<div><label>Poster link<input id="eP" type="url" placeholder="Paste an image link" value="'+esc(i.p==='-'?'':i.p)+'"></label><p class="status">'+(!i.p?'Looking for a poster…':i.p==='-'?'No poster found. Paste an image link.':'Wrong poster? Paste another image link, or clear this box to search again.')+'</p></div></div>'+
   '<label>Title<input id="eT" maxlength="120" value="'+esc(i.t)+'"></label>'+
   '<div class="row2"><label>Year<input id="eY" inputmode="numeric" maxlength="4" value="'+esc(i.y)+'"></label><div class="seg" id="eK"><button type="button" data-k="movie" aria-pressed="'+(i.k!=='show')+'">Movie</button><button type="button" data-k="show" aria-pressed="'+(i.k==='show')+'">Show</button></div></div>'+
-  '<div class="rates"><h3>Crew ratings</h3><div id="eR">'+rateRows(i)+'</div></div>'+
+  '<div class="rates"><h3>Crew ratings <span class="avgl" id="eAvg">'+esc(avgText(i))+'</span></h3><div id="eR">'+rateRows(i)+'</div></div>'+
   '<label>Notes<textarea id="eN" rows="2" maxlength="400" placeholder="Best scene, who fell asleep, would rewatch…">'+esc(i.n)+'</textarea></label>'+
   (i.l==='watched'?'<label>Watched on<input id="eD" type="date" value="'+esc(i.d)+'"></label>':'')+
   (added?'<p class="status">'+added+'</p>':'')+
@@ -226,13 +255,15 @@ function openSheet(id){
   $('#eT').oninput=e=>{const v=e.target.value.trim();if(v)queuePatch(id,{t:v})};
   $('#eY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');queuePatch(id,{y:e.target.value})};
   $('#eN').oninput=e=>queuePatch(id,{n:e.target.value});
+  $('#eP').onchange=e=>queuePatch(id,{p:e.target.value.trim()});
+  sh.querySelector('.pz').addEventListener('error',noPoster,true);
   const d=$('#eD');if(d)d.onchange=e=>queuePatch(id,{d:e.target.value});
   sh.querySelector('#eK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sh.querySelectorAll('#eK button').forEach(x=>x.setAttribute('aria-pressed',x===b));queuePatch(id,{k:b.dataset.k})};
   sh.querySelector('#eR').onclick=async e=>{
     const b=e.target.closest('[data-n]:not([disabled])');if(!b)return;
     const cur=byId(id);if(!cur)return;const n=+b.dataset.n,v=(cur.r||{})[me]===n?0:n;
     b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n<=v));
-    await flush();try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{rate:v}))}catch(err){oops(err)}
+    await flush();try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{rate:v}));const u=byId(id);if(u&&openId===id)$('#eAvg').textContent=avgText(u)}catch(err){oops(err)}
   };
   sh.querySelector('[data-close]').onclick=closeSheet;
   sh.querySelector('[data-move]').onclick=async()=>{
@@ -269,7 +300,7 @@ $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();$('#loginErr').textContent='';
   const user=picked==='Someone else'?$('#otherName').value.trim():picked;
   if(!user){$('#loginErr').textContent='Pick your name first.';return}
-  try{const j=await api('POST','/api/login',{user,pass:$('#pass').value});me=j.user;$('#pass').value='';showLan(j.lan);showApp()}
+  try{const j=await api('POST','/api/login',{user,pass:$('#pass').value});me=j.user;$('#pass').value='';showLan(j.lan);setSearch(j);showApp()}
   catch(err){$('#loginErr').textContent=offline?'Can\'t reach the laptop.':err.message}
 });
 $('#logout').onclick=async()=>{try{await api('POST','/api/logout')}catch(e){}picked='';showLogin()};
@@ -283,13 +314,82 @@ async function poll(){
 setInterval(poll,5000);
 document.addEventListener('visibilitychange',poll);
 
+$('#list').addEventListener('error',noPoster,true);
 $('#scrim').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;q='';$('#q').value='';history.replaceState(null,'',tab==='next'?'#up-next':'#watched');render()};
 $('#aK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('#aK').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 $('#aY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'')};
+// ----- smart search: suggestions from TMDB while typing a new title -----
+let sugs=[],sugI=-1,sugSeq=0,sugT=null;
+const sugEl=$('#sug'),aT=$('#aT');
+function setSearch(j){
+  SEARCH=!!j.search;LOCAL=!!j.local;
+  $('#sfoot').innerHTML=(LOCAL?' <button type="button" class="link" data-setup>'+(SEARCH?'Smart search: change key':'Turn on smart search')+'</button>':'')+
+    (SEARCH?'<span class="tmdb">Movie info and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>':'');
+}
+function hideSug(){sugEl.hidden=true;sugEl.innerHTML='';sugs=[];sugI=-1;aT.setAttribute('aria-expanded','false');aT.removeAttribute('aria-activedescendant')}
+function showSug(html){sugEl.innerHTML=html;sugEl.hidden=false;aT.setAttribute('aria-expanded','true')}
+const note=t=>'<li class="note">'+t+'</li>';
+const dupOf=h=>S.items.find(i=>(h.tm&&i.tm===h.tm)||(i.t.toLowerCase()===h.t.toLowerCase()&&(!i.y||!h.y||i.y===h.y)));
+function drawSug(){
+  showSug(sugs.map((h,n)=>{
+    const d=dupOf(h);
+    return '<li role="option" id="sg'+n+'" data-n="'+n+'" aria-selected="'+(n===sugI)+'">'+poster(h)+'<span><span class="s-t">'+esc(h.t)+'</span><span class="s-m">'+[esc(h.y),h.k==='show'?'Show':'Movie'].filter(Boolean).join(' · ')+(d?' · <b>already on '+(d.l==='next'?'Up next':'Watched')+'</b>':'')+'</span></span></li>';
+  }).join('')+note('Not listed? Press Enter to add exactly what you typed.'));
+  if(sugI>=0){aT.setAttribute('aria-activedescendant','sg'+sugI);$('#sg'+sugI).scrollIntoView({block:'nearest'})}else aT.removeAttribute('aria-activedescendant');
+}
+aT.addEventListener('input',()=>{
+  clearTimeout(sugT);const my=++sugSeq,text=aT.value.trim();
+  if(text.length<2){hideSug();return}
+  if(!SEARCH){if(LOCAL)showSug(note('Smart search is off. <button type="button" class="link" data-setup>Turn it on</button> or press Enter to add what you typed.'));else hideSug();return}
+  sugT=setTimeout(async()=>{
+    try{
+      const j=await api('GET','/api/search?q='+encodeURIComponent(text));
+      if(my!==sugSeq)return;
+      if(!j.ready){SEARCH=false;hideSug();return}
+      sugs=j.results||[];sugI=-1;
+      if(sugs.length)drawSug();else showSug(note('No matches. Press Enter to add “'+esc(text)+'” as typed.'));
+    }catch(e){if(my===sugSeq&&e.message!=='signin')showSug(note(esc(offline?'Can\'t reach the laptop.':e.message)))}
+  },250);
+});
+aT.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!sugEl.hidden){e.stopPropagation();hideSug()}return}
+  if(sugEl.hidden||!sugs.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sugI=e.key==='ArrowDown'?Math.min(sugI+1,sugs.length-1):Math.max(sugI-1,-1);drawSug()}
+  else if(e.key==='Enter'&&sugI>=0){e.preventDefault();pick(sugs[sugI])}
+});
+aT.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==aT)hideSug()},150));
+sugEl.addEventListener('mousedown',e=>e.preventDefault()); // keep focus in the box while clicking a suggestion
+sugEl.addEventListener('click',e=>{const li=e.target.closest('[data-n]');if(li)pick(sugs[+li.dataset.n])});
+sugEl.addEventListener('error',noPoster,true);
+async function pick(h){
+  if(!h)return;++sugSeq;hideSug();
+  const d=dupOf(h);if(d){toast('“'+d.t+'” is already on '+(d.l==='next'?'Up next':'Watched'));return}
+  try{apply(await api('POST','/api/items',{t:h.t,y:h.y,k:h.k,p:h.p||'',tm:h.tm,l:tab}));aT.value='';$('#aY').value='';q='';$('#q').value='';render();toast('Added “'+h.t+'”'+(h.y?' ('+h.y+')':''))}catch(err){oops(err)}
+}
+function openSetup(){
+  hideSug();if(openId)closeSheet();openId='setup';
+  const sh=$('#sheet');
+  sh.innerHTML='<div class="sh-h"><h2>Smart search</h2><button class="btn" type="button" data-close>Close</button></div>'+
+  '<p>Suggestions while you type come from The Movie Database (TMDB). It needs a free key, set up once on this laptop:</p>'+
+  '<ol class="steps"><li>Make a free account at <b>themoviedb.org</b>.</li><li>Go to Settings → API and request an API key (Developer, personal use).</li><li>Copy the <b>API Read Access Token</b> (or the API Key) and paste it here.</li></ol>'+
+  '<label>TMDB key<input id="tk" autocomplete="off" spellcheck="false" placeholder="Paste the key here"></label>'+
+  '<p class="err" id="tkErr" role="alert"></p>'+
+  '<div class="acts"><button class="btn" type="button" id="tkGo">'+(SEARCH?'Save new key':'Turn on smart search')+'</button></div>';
+  $('#scrim').hidden=false;sh.hidden=false;$('#tk').focus();
+  sh.querySelector('[data-close]').onclick=closeSheet;
+  $('#tkGo').onclick=async()=>{
+    const b=$('#tkGo');$('#tkErr').textContent='';b.disabled=true;
+    try{await api('POST','/api/tmdb',{key:$('#tk').value});setSearch({search:true,local:LOCAL});closeSheet();toast('Smart search is on. Start typing a title.');aT.focus()}
+    catch(e){$('#tkErr').textContent=offline?'Can\'t reach the laptop.':e.message}
+    finally{b.disabled=false}
+  };
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-setup]'))openSetup()});
+
 $('#add').addEventListener('submit',async e=>{
-  e.preventDefault();
+  e.preventDefault();++sugSeq;clearTimeout(sugT);hideSug();
   const t=$('#aT').value.trim();if(!t){$('#aT').focus();return}
   try{apply(await api('POST','/api/items',{t,y:$('#aY').value,k:kind,l:tab}));$('#aT').value='';$('#aY').value='';q='';$('#q').value='';render();toast('Added “'+t+'”')}catch(err){oops(err)}
 });
@@ -302,7 +402,7 @@ $('#list').onclick=async e=>{
 };
 
 (async()=>{
-  try{const j=await api('GET','/api/session');CREW=j.crew||CREW;showLan(j.lan);if(j.user){me=j.user;showApp()}else showLogin()}
+  try{const j=await api('GET','/api/session');CREW=j.crew||CREW;showLan(j.lan);setSearch(j);if(j.user){me=j.user;showApp()}else showLogin()}
   catch(e){showLogin()}
 })();
 }
