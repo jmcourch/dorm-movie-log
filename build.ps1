@@ -10,7 +10,10 @@ param([switch]$NoUpdate)
 
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$key = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DormMovieLog'
+# The installer is a 32-bit program, so on 64-bit Windows its entry lands under WOW6432Node
+$key = 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\DormMovieLog',
+       'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DormMovieLog' |
+       Where-Object { Test-Path $_ } | Select-Object -First 1
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what failed (exit code $LASTEXITCODE)" } }
@@ -43,7 +46,7 @@ try {
 
     if ($NoUpdate) {
         Write-Host "`nBuilt. Not updating the installed app (-NoUpdate)." -ForegroundColor Green
-    } elseif (-not (Test-Path $key)) {
+    } elseif (-not $key) {
         Write-Host "`nBuilt. Dorm Movie Log isn't installed on this laptop yet: run build\DormMovieLog-Setup.exe once." -ForegroundColor Yellow
         Write-Host 'After that, every build updates it automatically.'
     } else {
