@@ -178,6 +178,27 @@ textarea{min-height:70px;resize:vertical}
 .shp>.pos{width:80px;height:120px;border-radius:7px;font-size:40px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .shp .status{margin:6px 0 0}
 .shp label:first-child{margin-top:0}
+/* trailer and where to watch: above the buttons on phones (ratings come first), under the poster on computers */
+.shx{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.shx:empty{display:none}
+.shx .status{margin:4px 0 0}
+.trl{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:12px;overflow:hidden;background:#000;cursor:pointer;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 30px rgba(0,0,0,.55)}
+.trl img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.78);transition:transform .6s var(--ease),filter .3s}
+.trl:hover img{transform:scale(1.05);filter:brightness(.95)}
+.tplay{position:absolute;left:50%;top:46%;display:grid;place-items:center;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:linear-gradient(180deg,#ff3355,#c40f30);box-shadow:0 0 0 6px rgba(255,255,255,.14),0 10px 26px rgba(0,0,0,.55);transition:transform .3s var(--ease)}
+.trl:hover .tplay{transform:scale(1.1)}
+.tplay svg{width:24px;height:24px;margin-left:3px}
+.tcap{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:400 19px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.08em;color:#fff4dc;text-align:left}
+.wtw{margin-top:12px}
+.wtw h3{margin:0;font-size:15px}
+.wtr{margin-top:8px}
+.wtr>span{display:block;margin-bottom:5px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.logos{display:flex;flex-wrap:wrap;gap:7px}
+.pv{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px rgba(255,255,255,.14);transition:transform .2s var(--ease),box-shadow .2s}
+.pv img{display:block;width:100%;height:100%}
+a.pv:hover{transform:translateY(-3px);box-shadow:0 0 0 1.5px var(--pop),0 8px 16px rgba(0,0,0,.45)}
+.sheet .pvt{width:auto;padding:0 10px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none}
+.sheet .jw{margin:10px 0 0;font-size:12px;color:var(--mute)}
 .shbg{position:absolute;left:0;top:0;width:100%;height:260px;object-fit:cover;filter:blur(30px) saturate(1.3);opacity:.32;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);pointer-events:none}
 .sheet>:not(.shbg){position:relative}
 .avgl{display:block;font-size:13px;font-weight:500;color:var(--mute)}
@@ -381,6 +402,21 @@ html.noscroll{overflow:hidden}
   .snav{display:grid}
 }
 @keyframes sboxIn{from{opacity:0;transform:scale(.92) translateY(30px)}}
+/* ---- the trailer theater: curtains part, the screen glows ---- */
+.tv{position:fixed;inset:0;z-index:11;display:grid;place-items:center;padding:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(120,14,38,.32),transparent 70%),rgba(4,1,2,.985);animation:fade .3s}
+.tv::before,.tv::after{content:"";position:absolute;top:0;bottom:0;width:51%;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 30%,transparent 70%,rgba(0,0,0,.45)),repeating-linear-gradient(90deg,#3d0410 0,#8c1029 26px,#5a0818 44px,#3d0410 56px);box-shadow:0 0 40px rgba(0,0,0,.8)}
+.tv::before{left:0;transform:translateX(calc(-100% + min(4vw,52px)));animation:curL 1s .1s var(--ease) backwards}
+.tv::after{right:0;transform:translateX(calc(100% - min(4vw,52px)));animation:curR 1s .1s var(--ease) backwards}
+@keyframes curL{from{transform:none}}
+@keyframes curR{from{transform:none}}
+.tvbox{position:relative;z-index:1;width:min(1100px,100%,calc((100vh - 130px)*16/9))}
+.tvscreen{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,201,60,.28),0 0 90px rgba(255,201,60,.16),0 30px 80px rgba(0,0,0,.85)}
+.tvscreen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tvbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:14px}
+.tvname{flex:1;min-width:0;font:400 26px/1.05 "Bebas Neue",Impact,sans-serif;letter-spacing:.05em;color:var(--pop);text-shadow:0 0 16px rgba(255,201,60,.35)}
+.tvname small{display:block;font:500 13px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--mute);text-shadow:none}
+.tvbar a{display:inline-flex;align-items:center;min-height:44px;color:var(--pink);font-weight:600;text-decoration:none}
+.tvbar a:hover{color:#ff9db0;text-decoration:underline}
 [hidden]{display:none!important}
 /* ---- computers: use the width ---- */
 @media(min-width:900px){
@@ -395,6 +431,7 @@ html.noscroll{overflow:hidden}
   .shp{display:block;position:sticky;top:0}
   .shp>.pos{width:100%;height:auto;aspect-ratio:2/3;font-size:84px;border-radius:12px;box-shadow:0 22px 46px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.12)}
   .shp .plink{margin-top:6px}
+  .shx{margin-top:18px;padding-top:0;border-top:0}
   .shp label:first-child{margin-top:12px}
   .shf>label:first-child{margin-top:4px}
   .wrbar{grid-area:tools;margin-top:0;justify-content:flex-end}#wrapped{grid-area:list}
@@ -472,6 +509,7 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden></section>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="story" class="story" role="dialog" aria-modal="true" aria-label="Crew Wrapped" hidden></div>
+<div id="tv" class="tv" role="dialog" aria-modal="true" aria-label="Trailer" hidden></div>
 
 <script>
 {
@@ -1070,7 +1108,7 @@ function openSheet(id){
   const hasP=i.p&&i.p!=='-';
   sh.innerHTML=(hasP?'<img class="shbg" src="'+esc(i.p)+'" alt="" aria-hidden="true" referrerpolicy="no-referrer">':'')+
   '<div class="sh-h"><h2>'+(i.l==='next'?'Up next':'Watched')+'</h2><button class="btn" type="button" data-close>Done</button></div>'+
-  '<div class="shg"><div class="shp">'+poster(i)+'<div class="plink"><label>Poster link<input id="eP" type="url" placeholder="Paste an image link" value="'+esc(i.p==='-'?'':i.p)+'"></label><p class="status">'+(!i.p?'Looking for a poster…':i.p==='-'?'No poster found. Paste an image link.':'Wrong poster? Paste another image link, or clear this box to search again.')+'</p></div></div><div class="shf">'+
+  '<div class="shg"><div class="shp">'+poster(i)+'<div class="shx" id="eX" aria-live="polite"></div><div class="plink"><label>Poster link<input id="eP" type="url" placeholder="Paste an image link" value="'+esc(i.p==='-'?'':i.p)+'"></label><p class="status">'+(!i.p?'Looking for a poster…':i.p==='-'?'No poster found. Paste an image link.':'Wrong poster? Paste another image link, or clear this box to search again.')+'</p></div></div><div class="shf">'+
   '<label>Title<input id="eT" maxlength="120" value="'+esc(i.t)+'"></label>'+
   '<div class="row2"><label>Year<input id="eY" inputmode="numeric" maxlength="4" value="'+esc(i.y)+'"></label><div class="seg" id="eK"><button type="button" data-k="movie" aria-pressed="'+(i.k!=='show')+'">Movie</button><button type="button" data-k="show" aria-pressed="'+(i.k==='show')+'">Show</button></div></div>'+
   '<div id="eO" data-o="'+esc(i.o+'|'+SEARCH)+'">'+blurbHTML(i)+'</div>'+
@@ -1095,6 +1133,13 @@ function openSheet(id){
     await flush();try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{rate:v}));const u=byId(id);if(u&&openId===id)$('#eAvg').textContent=avgText(u)}catch(err){oops(err)}
   };
   sh.querySelector('[data-close]').onclick=closeSheet;
+  const ex=$('#eX');
+  ex.onclick=e=>{const b=e.target.closest('[data-trailer]');if(b)openTV(b.dataset.trailer,b.dataset.tname,(byId(id)||i).t)};
+  ex.addEventListener('error',e=>{ // no thumbnail: the play button still works; no logo: the service's name instead
+    const im=e.target,pv=im.closest&&im.closest('.pv');
+    if(pv){pv.classList.add('pvt');pv.textContent=im.alt}else if(im.closest&&im.closest('.trl'))im.remove();
+  },true);
+  placeExtras();loadExtras(i);
   sh.querySelector('[data-move]').onclick=async()=>{
     const to=i.l==='next'?'watched':'next';await flush();closeSheet();
     try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{l:to}));toast(to==='watched'?'Moved to Watched':'Moved to Up next')}catch(e){oops(e)}
@@ -1107,13 +1152,69 @@ function openSheet(id){
       toast('Removed “'+copy.t+'”',async()=>{try{apply(await api('POST','/api/items',copy))}catch(err){oops(err)}})}catch(err){oops(err)}
   };
 }
-function closeSheet(){if(!openId)return;flush();openId=null;$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';render();reelAuto()}
+function closeSheet(){if(!openId)return;closeTV();flush();openId=null;$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';render();reelAuto()}
+
+// ----- trailer and where to watch: the laptop asks TMDB (only while smart search is on) -----
+const WIDE=matchMedia('(min-width:900px)'); // the details window's two-column layout
+function placeExtras(){ // moved in the page (not only on screen) so Tab goes through it in the order it's seen
+  const x=$('#eX'),to=x&&$(WIDE.matches?'#sheet .plink':'#sheet .acts');if(to&&x.nextElementSibling!==to)to.before(x);
+}
+WIDE.addEventListener('change',placeExtras);
+const XC=new Map(); // what the laptop said this visit: title -> answer, so reopening one is instant
+async function loadExtras(i){
+  const box=$('#eX');if(!box)return;
+  if(!SEARCH){box.innerHTML=LOCAL?'<p class="status"><button type="button" class="link" data-setup>Turn on smart search</button> to see trailers and where to watch.</p>':'';return}
+  const k=[i.id,i.t,i.y,i.k,i.tm].join('|');let j=XC.get(k);
+  if(!j){
+    box.innerHTML='<p class="status">Finding the trailer and where to watch…</p>';
+    try{j=await api('GET','/api/items/'+encodeURIComponent(i.id)+'/extras')}
+    catch(e){if(box.isConnected&&e.message!=='signin')box.innerHTML='<p class="status">'+esc(offline?'Can\'t reach the laptop for the trailer.':e.message)+'</p>';return}
+    if(j.ready){if(XC.size>200)XC.clear();XC.set(k,j)}
+  }
+  if(!box.isConnected)return; // closed, or another title opened, while the laptop was asking
+  if(!j.ready){SEARCH=false;loadExtras(i);return} // the key was taken out since signing in
+  box.innerHTML=extrasHTML(j.x||{});
+}
+function extrasHTML(x){
+  const link=x.link?esc(x.link):'',out=' target="_blank" rel="noopener noreferrer"';
+  const logo=p=>{
+    const c='pv'+(p.logo?'':' pvt'),in_=p.logo?'<img src="'+esc(p.logo)+'" alt="'+esc(p.n)+'" loading="lazy" referrerpolicy="no-referrer">':esc(p.n);
+    return link?'<a class="'+c+'" href="'+link+'"'+out+' title="'+esc(p.n)+'">'+in_+'</a>':'<span class="'+c+'" title="'+esc(p.n)+'">'+in_+'</span>';
+  };
+  const rows=[['Stream',x.stream],['Free',x.free],['Rent or buy',x.rent]].filter(r=>r[1]&&r[1].length);
+  const trailer=x.trailer?'<button class="trl" type="button" data-trailer="'+esc(x.trailer)+'" data-tname="'+esc(x.tname||'Trailer')+'" aria-label="Play the trailer">'+
+    '<img src="https://i.ytimg.com/vi/'+esc(x.trailer)+'/hqdefault.jpg" alt="" referrerpolicy="no-referrer"><span class="tplay">'+I_PLAY+'</span><span class="tcap">Play trailer</span></button>':'';
+  if(!rows.length&&!trailer&&!link)return '<p class="status">No trailer or streaming info for this one.</p>';
+  return trailer+'<div class="wtw"><h3>Where to watch</h3>'+(rows.length?
+    rows.map(r=>'<div class="wtr"><span>'+r[0]+'</span><div class="logos">'+r[1].map(logo).join('')+'</div></div>').join('')+
+    '<p class="jw">Streaming info from JustWatch'+(link?' · <a href="'+link+'"'+out+'>All the options</a>':'')+'</p>':
+    '<p class="status">Not streaming anywhere in the US right now.</p>')+'</div>';
+}
+
+// ----- the trailer plays in a little theater over everything -----
+const tvEl=$('#tv');let tvBack=null;
+function openTV(key,name,title){
+  if(!/^[\w-]{11}$/.test(key))return;
+  tvBack=document.activeElement;
+  tvEl.innerHTML='<div class="tvbox"><div class="tvscreen"><iframe src="https://www.youtube-nocookie.com/embed/'+key+'?autoplay=1&rel=0&playsinline=1" title="'+esc(title+': '+name)+'"'+
+    ' allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'+
+    '<div class="tvbar"><span class="tvname">'+esc(title)+'<small>'+esc(name)+'</small></span><a href="https://www.youtube.com/watch?v='+key+'" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>'+
+    '<button class="btn" type="button" data-tvclose>Close</button></div></div>';
+  tvEl.setAttribute('aria-label','Trailer: '+title);tvEl.hidden=false;$('#sheet').inert=true;
+  tvEl.querySelector('[data-tvclose]').focus();
+}
+function closeTV(){
+  if(tvEl.hidden)return;
+  tvEl.hidden=true;tvEl.innerHTML='';$('#sheet').inert=false; // removing the player stops it
+  if(tvBack&&tvBack.isConnected)tvBack.focus();tvBack=null;
+}
+tvEl.addEventListener('click',e=>{if(e.target===tvEl||e.target.closest('[data-tvclose]'))closeTV()});
 
 // ----- login -----
 function showLogin(){
   me='';closeStory();$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();
   // signed out: don't keep showing the list's posters and counts
-  S={rev:0,items:[]};seen.clear();clearReel();wrAnim=true;wrKey='';$('#wrapped').innerHTML='';
+  S={rev:0,items:[]};seen.clear();XC.clear();clearReel();wrAnim=true;wrKey='';$('#wrapped').innerHTML='';
   ['#nW','#nN','#nA'].forEach(s=>{const e=$(s);e.textContent='–';delete e.dataset.v});
   $('#pick').innerHTML=[...CREW,'Someone else'].map(n=>'<button type="button" data-name="'+esc(n)+'" aria-pressed="'+(picked===n)+'">'+esc(n)+'</button>').join('');
 }
@@ -1169,6 +1270,7 @@ wake();
 $('#list').addEventListener('error',noPoster,true);
 $('#scrim').onclick=closeSheet;
 document.addEventListener('keydown',e=>{
+  if(!tvEl.hidden){if(e.key==='Escape')closeTV();return} // Esc closes the trailer first, then the details
   if(story){ // the story takes the keys while it's open
     if(e.key==='Escape')closeStory();
     else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();showCard(story.k+(e.key==='ArrowRight'?1:-1))}

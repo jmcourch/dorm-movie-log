@@ -577,17 +577,9 @@ func tmdbPoster(key, title, year, kind string) (string, error) {
 // and, for a movie, its runtime in minutes: by its TMDB id when it was picked from smart search,
 // else by searching for it the way tmdbPoster does.
 func tmdbInfo(key string, it Item) (genres string, minutes int, blurb string, err error) {
-	id := it.TM
-	if id == "" {
-		r, err := tmdbMatch(key, it.T, it.Y, it.K, func(tmdbResult) bool { return true })
-		if err != nil || r == nil {
-			return "", 0, "", err
-		}
-		media := "movie"
-		if it.K == "show" {
-			media = "tv"
-		}
-		id = fmt.Sprintf("%s/%d", media, r.ID)
+	id, err := tmdbID(key, it)
+	if err != nil || id == "" {
+		return "", 0, "", err
 	}
 	res, err := tmdbGet(key, "/"+id, url.Values{"language": {"en-US"}})
 	if err != nil {
@@ -636,6 +628,213 @@ func shortBlurb(s string, max int) string {
 		s = s[:i]
 	}
 	return strings.TrimRight(s, " ,;:-–—") + "…"
+}
+
+// tmdbID is a title's TMDB id ("movie/949"): the one picked in smart search, else the best search
+// match, or "" when TMDB doesn't know it.
+func tmdbID(key string, it Item) (string, error) {
+	if it.TM != "" {
+		return it.TM, nil
+	}
+	r, err := tmdbMatch(key, it.T, it.Y, it.K, func(tmdbResult) bool { return true })
+	if err != nil || r == nil {
+		return "", err
+	}
+	media := "movie"
+	if it.K == "show" {
+		media = "tv"
+	}
+	return fmt.Sprintf("%s/%d", media, r.ID), nil
+}
+
+// ---------- trailers and where to watch ----------
+
+// watchRegion is the country whose streaming services are listed (the crew is in the US).
+const watchRegion = "US"
+
+// Provider is one streaming service, with its logo.
+type Provider struct {
+	N    string `json:"n"`
+	Logo string `json:"logo,omitempty"`
+}
+
+// Extras is what the details window shows besides the list's own data: a YouTube trailer and
+// where the title is streaming, renting or free in watchRegion. Link is TMDB's where-to-watch page,
+// which links on to each service.
+type Extras struct {
+	Trailer string     `json:"trailer,omitempty"` // YouTube video id
+	TName   string     `json:"tname,omitempty"`
+	Link    string     `json:"link,omitempty"`
+	Stream  []Provider `json:"stream"`
+	Free    []Provider `json:"free"`
+	Rent    []Provider `json:"rent"` // to rent or buy
+}
+
+// okYouTubeID accepts a YouTube video id: 11 letters, digits, - or _.
+func okYouTubeID(s string) bool {
+	if len(s) != 11 {
+		return false
+	}
+	for _, c := range s {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// tmdbExtras looks up the trailer and the services for a TMDB id ("movie/949", "tv/1396"), in one
+// request. An id TMDB doesn't have gets no extras.
+func tmdbExtras(key, id string) (x Extras, err error) {
+	type service struct {
+		Name string `json:"provider_name"`
+		Logo string `json:"logo_path"`
+	}
+	var d struct {
+		Videos struct {
+			Results []struct {
+				Key, Name, Site, Type string
+				Official              bool
+			} `json:"results"`
+		} `json:"videos"`
+		Where struct {
+			Results map[string]struct {
+				Link                           string
+				Flatrate, Free, Ads, Rent, Buy []service
+			} `json:"results"`
+		} `json:"watch/providers"`
+	}
+	x = Extras{Stream: []Provider{}, Free: []Provider{}, Rent: []Provider{}}
+	res, err := tmdbGet(key, "/"+id, url.Values{
+		"language":               {"en-US"},
+		"include_video_language": {"en,null"},
+		"append_to_response":     {"videos,watch/providers"},
+	})
+	if err != nil {
+		return x, err
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == 401:
+		return x, errBadKey
+	case res.StatusCode == 404:
+		return x, nil
+	case res.StatusCode != 200:
+		return x, fmt.Errorf("tmdb: %s", res.Status)
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&d); err != nil {
+		return x, err
+	}
+	best := 0 // an official trailer beats a trailer beats an official teaser beats a teaser
+	for _, v := range d.Videos.Results {
+		score := map[string]int{"Trailer": 3, "Teaser": 1}[v.Type]
+		if v.Official && score > 0 {
+			score++
+		}
+		if v.Site == "YouTube" && okYouTubeID(v.Key) && score > best {
+			x.Trailer, x.TName, best = v.Key, clean(v.Name, 100), score
+		}
+	}
+	here := d.Where.Results[watchRegion]
+	if u, err := url.Parse(here.Link); err == nil && u.Scheme == "https" && (u.Host == "www.themoviedb.org" || u.Host == "themoviedb.org") {
+		x.Link = here.Link
+	}
+	seen := map[string]bool{}
+	add := func(to *[]Provider, from ...[]service) { // each service once, in TMDB's order, at most 8 a row
+		for _, list := range from {
+			for _, s := range list {
+				n := clean(s.Name, 60)
+				if n == "" || seen[n] || len(*to) == 8 {
+					continue
+				}
+				seen[n] = true
+				p := Provider{N: n}
+				if strings.HasPrefix(s.Logo, "/") && !strings.ContainsAny(s.Logo, `"'<> ?#`) {
+					p.Logo = "https://image.tmdb.org/t/p/w92" + s.Logo
+				}
+				*to = append(*to, p)
+			}
+		}
+	}
+	add(&x.Stream, here.Flatrate)
+	add(&x.Free, here.Free, here.Ads)
+	add(&x.Rent, here.Rent, here.Buy)
+	return x, nil
+}
+
+// Extras change slowly, so they're kept for a while: opening the same title again doesn't ask TMDB.
+var (
+	exMu    sync.Mutex
+	exCache = map[string]exEntry{} // the item's TMDB id, or "?kind|title|year" -> answer
+)
+
+type exEntry struct {
+	x  Extras
+	at time.Time
+}
+
+// extrasFor finds a title's extras, from the cache when they're fresh (12 hours).
+func extrasFor(key string, it Item) (Extras, error) {
+	look := it.TM
+	if look == "" {
+		look = "?" + it.K + "|" + strings.ToLower(it.T) + "|" + it.Y
+	}
+	exMu.Lock()
+	e, ok := exCache[look]
+	exMu.Unlock()
+	if ok && time.Since(e.at) < 12*time.Hour {
+		return e.x, nil
+	}
+	x := Extras{Stream: []Provider{}, Free: []Provider{}, Rent: []Provider{}}
+	id, err := tmdbID(key, it)
+	if err == nil && id != "" {
+		x, err = tmdbExtras(key, id)
+	}
+	if err != nil {
+		return Extras{}, err
+	}
+	exMu.Lock()
+	if len(exCache) >= 300 { // a laptop that runs for weeks doesn't collect these forever
+		clear(exCache)
+	}
+	exCache[look] = exEntry{x: x, at: time.Now()}
+	exMu.Unlock()
+	return x, nil
+}
+
+// extras answers GET /api/items/{id}/extras when someone opens a title. It goes online, so the lock
+// is held only to read the item.
+func extras(w http.ResponseWriter, r *http.Request) {
+	_, key, ok := signedIn(w, r)
+	if !ok {
+		return
+	}
+	mu.Lock()
+	i := findLocked(r.PathValue("id"))
+	var it Item
+	if i >= 0 {
+		it = st.Items[i]
+	}
+	mu.Unlock()
+	if i < 0 {
+		fail(w, 404, "That title was removed")
+		return
+	}
+	if key == "" {
+		writeJSON(w, 200, map[string]any{"ready": false})
+		return
+	}
+	x, err := extrasFor(key, it)
+	if err != nil {
+		log.Println("extras:", err)
+		if errors.Is(err, errBadKey) {
+			fail(w, 502, "TMDB no longer accepts the laptop's key")
+			return
+		}
+		fail(w, 502, "Couldn't reach TMDB right now")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ready": true, "region": watchRegion, "x": x})
 }
 
 // posterWorker fills in posters, then (while a TMDB key is set) genres, runtimes and blurbs, one
@@ -1130,6 +1329,7 @@ func main() {
 	mux.HandleFunc("POST /api/items", authed(addItem))
 	mux.HandleFunc("PATCH /api/items/{id}", authed(patchItem))
 	mux.HandleFunc("DELETE /api/items/{id}", authed(deleteItem))
+	mux.HandleFunc("GET /api/items/{id}/extras", extras)
 	mux.HandleFunc("GET /api/search", search)
 	mux.HandleFunc("POST /api/tmdb", setTMDB)
 	mux.HandleFunc("GET /api/tailscale", tailscaleInfo)
