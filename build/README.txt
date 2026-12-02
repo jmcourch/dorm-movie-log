@@ -1,0 +1,39 @@
+DORM MOVIE LOG
+==============
+
+What it is
+  A small website that runs on this laptop so Jake, Liam and Owen can keep
+  the dorm's Watched and Up next lists together.
+
+Opening it
+  - On this laptop: double-click "Dorm Movie Log" on the desktop or in the
+    Start menu. It opens http://localhost:8080 in your browser.
+  - It also starts quietly every time Windows starts (no window pops up).
+  - Friends on the same Wi-Fi: the page shows the address to give them at the
+    bottom, something like http://192.168.1.23:8080
+
+Signing in
+  Pick your name, password 1234. The site remembers each device (by its
+  network address, plus a browser cookie), so nobody has to sign in again
+  unless they tap "Sign out" or their phone/laptop gets a new address
+  and its cookie was cleared.
+
+Where your data lives
+  %LOCALAPPDATA%\DormMovieLog\data.json   (the list)
+  %LOCALAPPDATA%\DormMovieLog\data.json.bak  (previous save)
+  %LOCALAPPDATA%\DormMovieLog\server.log  (who added/removed what)
+  Paste %LOCALAPPDATA%\DormMovieLog into File Explorer's address bar to find
+  it. Copy data.json somewhere safe now and then as a backup.
+  Uninstalling keeps your data.
+
+If friends can't connect
+  - The laptop has to be on and awake (closing the lid usually sleeps it).
+  - Campus Wi-Fi often blocks devices from talking to each other. If that's
+    the case, connect everyone to one phone's hotspot, or install Tailscale
+    (free) on all the devices and use the laptop's Tailscale address.
+  - The installer adds a Windows Firewall rule for port 8080. If you use a
+    different antivirus/firewall, allow DormMovieLog.exe there too.
+
+Stopping it
+  Task Manager > Details > DormMovieLog.exe > End task. To stop it starting
+  with Windows: Task Manager > Startup apps > Dorm Movie Log > Disable.

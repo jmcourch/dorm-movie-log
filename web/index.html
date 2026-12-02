@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dorm Movie Log</title><meta name="theme-color" content="#a30d25"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+/* VOICE: dorm movie night, punchy and fun
+   IDEA: a cinema marquee with ticket stubs
+   PICTURE: lit marquee sign with the crew's counts, ticket-stub list right under it
+   COLOUR and TYPE: theater red field, white ground, popcorn yellow bulbs; Bebas Neue + Inter
+   LAYOUT: full-width marquee band, then tabs, add bar and one column of tickets (max 760px) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140c0e);--ink:light-dark(#1d1416,#f6eff0);--mute:light-dark(#6d5f62,#b9aaad);--card:light-dark(#ffffff,#211519);--line:light-dark(#eadfe1,#3b282e);--soft:light-dark(#f7f1f2,#1b1114);--red:#c8102e;--redd:light-dark(#a30d25,#7a0a1b);--pop:#ffc93c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.mq{background:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 22px,transparent 22px 44px),var(--redd)}
+.sign{max-width:760px;margin:0 auto;padding:16px;border-radius:16px;background:radial-gradient(circle,#fff3c4 0 3px,#ffb627 4px,transparent 6px) 0 0/20px 20px,#2b1317;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:chase 6s linear infinite}
+@keyframes chase{to{background-position:20px 0}}
+@media(prefers-reduced-motion:reduce){.sign{animation:none}}
+.board{background:#120a0c;border-radius:8px;padding:clamp(18px,3vw,28px);text-align:center;color:#fff}
+.kick{margin:0;color:var(--pop);font-size:13px;font-weight:600;letter-spacing:.02em}
+h1{font:400 clamp(40px,8vw,64px)/1.02 "Bebas Neue",Impact,sans-serif;margin:6px 0 2px;letter-spacing:.02em;text-wrap:balance}
+h1 i{font-style:normal;color:var(--red)}
+.sub{margin:0;color:#d9cdd0;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.stats div{background:#1f1215;border:1px solid #3a2026;border-radius:8px;padding:10px 4px}
+.stats b{display:block;font:400 clamp(32px,6vw,44px)/1 "Bebas Neue",Impact,sans-serif;color:var(--pop)}
+.stats span{font-size:13px;color:#d9cdd0}
+.wrap{max-width:760px;margin:0 auto;padding:22px max(5vw,16px) 56px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs button{min-height:46px;border:0;border-radius:9px;background:none;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--red);color:#fff}
+.tabs em{font-style:normal;opacity:.75;font-weight:500;margin-left:4px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 84px auto auto;gap:8px;margin-top:14px}
+input,select,textarea{font-size:16px;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+textarea{min-height:70px;resize:vertical}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{min-height:44px;padding:0 12px;border:0;background:none;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;margin-top:8px}
+.status{margin:10px 2px 12px;font-size:13px;color:var(--mute);min-height:20px}
+.tix{list-style:none;margin:0;padding:0}
+.tk{position:relative;display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.tk::before,.tk::after{content:"";position:absolute;left:54px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.tk::before{top:-9px}.tk::after{bottom:-9px}
+.stub{align-self:stretch;display:grid;place-content:center;text-align:center;border-right:2px dashed var(--line);font:400 24px/1 "Bebas Neue",Impact,sans-serif;color:var(--red)}
+.stub small{display:block;font:500 11px/1.2 Inter,sans-serif;color:var(--mute)}
+.main{display:block;text-align:left;border:0;background:none;padding:12px 14px;min-height:60px;cursor:pointer;width:100%}
+.tt{display:block;font-weight:600;font-size:16.5px;line-height:1.3}
+.mt{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.mt b{color:#d99a00;font-weight:600}
+.go{margin-right:10px;min-height:44px;padding:0 14px;border:1.5px solid var(--red);border-radius:22px;background:none;color:var(--red);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.chev{padding-right:16px;color:var(--mute);font-size:22px}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:12px}
+.foot{font-size:13px;color:var(--mute);margin-top:18px;text-align:center}
+.scrim{position:fixed;inset:0;background:rgba(10,4,6,.5);z-index:5}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:18px max(4vw,16px) 24px;z-index:6;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.sh-h h2{font:400 30px/1 "Bebas Neue",Impact,sans-serif;margin:0;letter-spacing:.02em}
+.sheet label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:12px}
+.sheet label input,.sheet label textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.row2{display:grid;grid-template-columns:110px auto;gap:10px;align-items:end}
+.rates{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.rates h3{margin:0 0 4px;font-size:15px}
+.rp{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
+.rp span{font-weight:600}
+.stars{display:flex}
+.stars button{width:44px;height:44px;border:0;background:none;cursor:pointer;padding:8px;color:var(--line)}
+.stars button.on{color:#f5b300}
+.stars svg{width:100%;height:100%;display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ghost{min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;cursor:pointer}
+.del{color:var(--red);margin-left:auto}
+.del.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:7;font-size:14px;max-width:calc(100% - 32px)}
+.toast button{border:0;background:var(--pop);color:#1d1416;border-radius:8px;min-height:36px;padding:0 12px;font-weight:700;cursor:pointer}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px;font-size:14px;color:var(--mute)}
+.who b{color:var(--ink)}
+.link{border:0;background:none;color:var(--red);font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
+.login{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.login h2{font:400 34px/1 "Bebas Neue",Impact,sans-serif;margin:0 0 4px;letter-spacing:.02em}
+.login p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pick button{min-height:56px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:17px;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.login label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:14px}
+.login label input{margin-top:4px;color:var(--ink);font-weight:400}
+.login .btn{width:100%;margin-top:16px}
+.err{color:var(--red);font-size:14px;font-weight:600;min-height:20px;margin-top:10px}
+.lan{font-size:13px;color:var(--mute);text-align:center;margin-top:10px;overflow-wrap:anywhere}
+.lan b{color:var(--ink)}
+.stars button[disabled]{cursor:default;opacity:.85}
+.rp small{color:var(--mute);font-weight:400}
+[hidden]{display:none!important}
+@media(max-width:600px){.add{grid-template-columns:84px auto minmax(0,1fr)}#aT{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) 128px}.go{padding:0 11px;font-size:13px}}
+</style></head><body>
+<header class="band mq">
+<div class="sign"><div class="board">
+<p class="kick">Now showing in the dorm</p>
+<h1>Jake <i>·</i> Liam <i>·</i> Owen</h1>
+<p class="sub">Every movie and show we've watched since move-in</p>
+<div class="stats"><div><b id="nM">–</b><span>movies</span></div><div><b id="nS">–</b><span>shows</span></div><div><b id="nN">–</b><span>up next</span></div></div>
+</div></div>
+</header>
+
+<main class="wrap">
+<section id="loginView" hidden>
+<form class="login" id="loginForm" autocomplete="off">
+<h2>Who's watching?</h2>
+<p>Pick your name and enter the dorm password. This device will remember you.</p>
+<div class="pick" id="pick"></div>
+<label id="otherWrap" hidden>Your name<input id="otherName" maxlength="24" placeholder="Name"></label>
+<label>Password<input id="pass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Password"></label>
+<button class="btn" type="submit">Enter</button>
+<p class="err" id="loginErr" role="alert"></p>
+</form>
+</section>
+
+<section id="appView" hidden>
+<div class="who"><span>Signed in as <b id="me"></b></span><button class="link" id="logout" type="button">Sign out</button></div>
+<div class="tabs" role="tablist"><button role="tab" data-tab="watched">Watched<em id="cW"></em></button><button role="tab" data-tab="next">Up next<em id="cN"></em></button></div>
+<form id="add" class="add" autocomplete="off">
+<input id="aT" placeholder="Add a movie or show" aria-label="Title" maxlength="120">
+<input id="aY" placeholder="Year" aria-label="Year" inputmode="numeric" maxlength="4">
+<div class="seg" id="aK"><button type="button" data-k="movie" aria-pressed="true">Movie</button><button type="button" data-k="show" aria-pressed="false">Show</button></div>
+<button class="btn" id="aGo" type="submit">Add</button>
+</form>
+<div class="tools"><input id="q" type="search" placeholder="Search this list" aria-label="Search"><select id="sort" aria-label="Sort"><option value="added">Order added</option><option value="az">A to Z</option><option value="rating">Top rated</option></select></div>
+<p id="status" class="status" role="status"></p>
+<ol id="list" class="tix"></ol>
+<p class="foot">Tap a title to rate it, add notes, fix the year or move it between lists. Everyone's changes show up within a few seconds.</p>
+</section>
+<p class="lan" id="lan"></p>
+</main>
+
+<div id="scrim" class="scrim" hidden></div>
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Edit title" hidden></section>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
+let CREW=['Jake','Liam','Owen'],me='',S={rev:0,items:[]};
+let tab=location.hash==='#up-next'?'next':'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='';
+const fmt=d=>{try{return new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}catch(e){return d}};
+const avg=i=>{const v=Object.values(i.r||{}).filter(n=>n>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+const byId=id=>S.items.find(i=>i.id===id);
+const setStatus=t=>{$('#status').textContent=t||''};
+
+async function api(method,url,body){
+  let r;
+  try{r=await fetch(url,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined})}
+  catch(e){offline=true;setStatus('Can\'t reach Jacob\'s laptop right now. It might be off or asleep.');throw e}
+  if(offline){offline=false;setStatus('')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&url!=='/api/login'){showLogin();throw new Error('signin')}
+  if(!r.ok)throw new Error(j.error||'Something went wrong');
+  return j;
+}
+function apply(j){if(j&&j.items){S.items=j.items;S.rev=j.rev}render()}
+
+function render(){
+  const W=S.items.filter(i=>i.l==='watched'),N=S.items.filter(i=>i.l==='next');
+  $('#nM').textContent=W.filter(i=>i.k!=='show').length;
+  $('#nS').textContent=W.filter(i=>i.k==='show').length;
+  $('#nN').textContent=N.length;
+  $('#cW').textContent=W.length;$('#cN').textContent=N.length;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  $('#aGo').textContent=tab==='watched'?'Add to Watched':'Add to Up next';
+  const base=tab==='watched'?W:N;
+  const num=new Map(base.map((i,n)=>[i.id,n+1]));
+  let rows=base.filter(i=>!q||i.t.toLowerCase().includes(q));
+  if(sort==='az')rows=[...rows].sort((a,b)=>a.t.replace(/^The /,'').localeCompare(b.t.replace(/^The /,'')));
+  if(sort==='rating')rows=[...rows].sort((a,b)=>avg(b)-avg(a));
+  if(!rows.length){
+    $('#list').innerHTML='<li class="empty">'+(q?'No match for “'+esc(q)+'” in this list.':tab==='next'?'Nothing queued. Add the next pick above.':'Nothing here yet. Add one above.')+'</li>';
+    return;
+  }
+  $('#list').innerHTML=rows.map(i=>{
+    const a=avg(i);
+    const meta=[esc(i.y),i.k==='show'?'Show':'Movie',a?'<b>★ '+a.toFixed(1)+'</b>':'',i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · ');
+    return '<li class="tk"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':'<span class="chev" aria-hidden="true">›</span>')+'</li>';
+  }).join('');
+}
+
+function toast(msg,undo){
+  const t=$('#toast');clearTimeout(toastT);
+  t.innerHTML='<span></span>'+(undo?'<button type="button">Undo</button>':'');
+  t.firstChild.textContent=msg;t.hidden=false;
+  if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true};
+  toastT=setTimeout(()=>t.hidden=true,undo?6000:2600);
+}
+const oops=e=>{if(e&&e.message!=='signin'&&!offline)toast(e.message)};
+
+// ----- edits from the sheet are batched -----
+function queuePatch(id,fields){Object.assign(pend,fields);pend.__id=id;clearTimeout(pendT);pendT=setTimeout(flush,600)}
+async function flush(){
+  clearTimeout(pendT);const p=pend;pend={};
+  if(!p.__id)return;const id=p.__id;delete p.__id;
+  try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),p))}catch(e){oops(e)}
+}
+
+function rateRows(i){
+  const names=[...new Set([...CREW,...Object.keys(i.r||{}),me])];
+  return names.map(c=>{
+    const mine=c===me,v=(i.r||{})[c]||0;
+    return '<div class="rp"><span>'+esc(c)+(mine?' <small>(you)</small>':'')+'</span><div class="stars" data-who="'+esc(c)+'">'+[1,2,3,4,5].map(n=>'<button type="button" data-n="'+n+'"'+(mine?' aria-label="Give it '+n+' of 5"':' disabled aria-label="'+esc(c)+' gave '+v+' of 5"')+(v>=n?' class="on"':'')+'>'+STAR+'</button>').join('')+'</div></div>';
+  }).join('');
+}
+
+function openSheet(id){
+  const i=byId(id);if(!i)return;openId=id;
+  const sh=$('#sheet');
+  const added=i.by?'Added by '+esc(i.by)+(i.at?' on '+esc(fmt(new Date(i.at*1000).toISOString().slice(0,10))):''):'';
+  sh.innerHTML='<div class="sh-h"><h2>'+(i.l==='next'?'Up next':'Watched')+'</h2><button class="btn" type="button" data-close>Done</button></div>'+
+  '<label>Title<input id="eT" maxlength="120" value="'+esc(i.t)+'"></label>'+
+  '<div class="row2"><label>Year<input id="eY" inputmode="numeric" maxlength="4" value="'+esc(i.y)+'"></label><div class="seg" id="eK"><button type="button" data-k="movie" aria-pressed="'+(i.k!=='show')+'">Movie</button><button type="button" data-k="show" aria-pressed="'+(i.k==='show')+'">Show</button></div></div>'+
+  '<div class="rates"><h3>Crew ratings</h3><div id="eR">'+rateRows(i)+'</div></div>'+
+  '<label>Notes<textarea id="eN" rows="2" maxlength="400" placeholder="Best scene, who fell asleep, would rewatch…">'+esc(i.n)+'</textarea></label>'+
+  (i.l==='watched'?'<label>Watched on<input id="eD" type="date" value="'+esc(i.d)+'"></label>':'')+
+  (added?'<p class="status">'+added+'</p>':'')+
+  '<div class="acts"><button class="ghost" type="button" data-move>'+(i.l==='next'?'Mark as watched':'Move to Up next')+'</button><button class="ghost del" type="button" data-del>Remove</button></div>';
+  $('#scrim').hidden=false;sh.hidden=false;
+  $('#eT').oninput=e=>{const v=e.target.value.trim();if(v)queuePatch(id,{t:v})};
+  $('#eY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');queuePatch(id,{y:e.target.value})};
+  $('#eN').oninput=e=>queuePatch(id,{n:e.target.value});
+  const d=$('#eD');if(d)d.onchange=e=>queuePatch(id,{d:e.target.value});
+  sh.querySelector('#eK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sh.querySelectorAll('#eK button').forEach(x=>x.setAttribute('aria-pressed',x===b));queuePatch(id,{k:b.dataset.k})};
+  sh.querySelector('#eR').onclick=async e=>{
+    const b=e.target.closest('[data-n]:not([disabled])');if(!b)return;
+    const cur=byId(id);if(!cur)return;const n=+b.dataset.n,v=(cur.r||{})[me]===n?0:n;
+    b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n<=v));
+    await flush();try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{rate:v}))}catch(err){oops(err)}
+  };
+  sh.querySelector('[data-close]').onclick=closeSheet;
+  sh.querySelector('[data-move]').onclick=async()=>{
+    const to=i.l==='next'?'watched':'next';await flush();closeSheet();
+    try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{l:to}));toast(to==='watched'?'Moved to Watched':'Moved to Up next')}catch(e){oops(e)}
+  };
+  sh.querySelector('[data-del]').onclick=async e=>{
+    const b=e.currentTarget;
+    if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to remove';return}
+    await flush();const copy=JSON.parse(JSON.stringify(byId(id)||i));closeSheet();
+    try{apply(await api('DELETE','/api/items/'+encodeURIComponent(id)));
+      toast('Removed “'+copy.t+'”',async()=>{try{apply(await api('POST','/api/items',copy))}catch(err){oops(err)}})}catch(err){oops(err)}
+  };
+}
+function closeSheet(){if(!openId)return;flush();openId=null;$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';render()}
+
+// ----- login -----
+function showLogin(){
+  me='';$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();
+  $('#pick').innerHTML=[...CREW,'Someone else'].map(n=>'<button type="button" data-name="'+esc(n)+'" aria-pressed="'+(picked===n)+'">'+esc(n)+'</button>').join('');
+}
+function showApp(){$('#loginView').hidden=true;$('#appView').hidden=false;$('#me').textContent=me;load()}
+function showLan(lan){
+  const l=(lan||[]).filter(u=>!/\/\/(127\.|localhost)/.test(u));
+  $('#lan').innerHTML=l.length?'On the same Wi-Fi, friends open: '+l.map(u=>'<b>'+esc(u)+'</b>').join(' or '):'';
+}
+$('#pick').onclick=e=>{
+  const b=e.target.closest('[data-name]');if(!b)return;picked=b.dataset.name;
+  $('#pick').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#otherWrap').hidden=picked!=='Someone else';
+  (picked==='Someone else'?$('#otherName'):$('#pass')).focus();
+};
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#loginErr').textContent='';
+  const user=picked==='Someone else'?$('#otherName').value.trim():picked;
+  if(!user){$('#loginErr').textContent='Pick your name first.';return}
+  try{const j=await api('POST','/api/login',{user,pass:$('#pass').value});me=j.user;$('#pass').value='';showLan(j.lan);showApp()}
+  catch(err){$('#loginErr').textContent=offline?'Can\'t reach the laptop.':err.message}
+});
+$('#logout').onclick=async()=>{try{await api('POST','/api/logout')}catch(e){}picked='';showLogin()};
+
+// ----- list actions -----
+async function load(){try{apply(await api('GET','/api/items'))}catch(e){}}
+async function poll(){
+  if(!me||document.hidden||Object.keys(pend).length)return;
+  try{const j=await api('GET','/api/items?since='+S.rev);if(!j.same)apply(j)}catch(e){}
+}
+setInterval(poll,5000);
+document.addEventListener('visibilitychange',poll);
+
+$('#scrim').onclick=closeSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;q='';$('#q').value='';history.replaceState(null,'',tab==='next'?'#up-next':'#watched');render()};
+$('#aK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('#aK').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#aY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'')};
+$('#add').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const t=$('#aT').value.trim();if(!t){$('#aT').focus();return}
+  try{apply(await api('POST','/api/items',{t,y:$('#aY').value,k:kind,l:tab}));$('#aT').value='';$('#aY').value='';q='';$('#q').value='';render();toast('Added “'+t+'”')}catch(err){oops(err)}
+});
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+$('#sort').onchange=e=>{sort=e.target.value;render()};
+$('#list').onclick=async e=>{
+  const w=e.target.closest('[data-watch]');
+  if(w){try{apply(await api('PATCH','/api/items/'+encodeURIComponent(w.dataset.watch),{l:'watched'}));toast('Moved to Watched. Tap it to rate.')}catch(err){oops(err)}return}
+  const o=e.target.closest('[data-open]');if(o)openSheet(o.dataset.open);
+};
+
+(async()=>{
+  try{const j=await api('GET','/api/session');CREW=j.crew||CREW;showLan(j.lan);if(j.user){me=j.user;showApp()}else showLogin()}
+  catch(e){showLogin()}
+})();
+}
+</script></body></html>

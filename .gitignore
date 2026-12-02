@@ -1,0 +1,18 @@
+# Built files
+build/*.exe
+*.exe
+dml
+dml-linux
+
+# Local data if you run with -data .
+data.json
+data.json.bak
+data.json.tmp
+data.json.broken-*
+server.log
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
