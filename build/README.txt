@@ -48,11 +48,18 @@ Crew Wrapped
   Top genres and hours watched need smart search turned on (below): the
   laptop then looks up each title's genres and running time from TMDB.
 
-Trailers and where to watch
-  With smart search on (below), open any title to see its trailer and where
-  it's streaming in the US, free, or to rent or buy. Tap the trailer to play
-  it big; tap Close or press Esc when you're done. Tap a service's logo to
-  see all the options.
+Trailers, where to watch and the cast
+  With smart search on (below), open any title to see its trailer, where
+  it's streaming in the US, free, or to rent or buy, and its main actors.
+  Tap the trailer to play it big; tap Close or press Esc when you're done.
+  Tap a service's logo to see all the options.
+
+More like this
+  With smart search on, the Up next tab suggests movies and shows like the
+  crew's favorites (anything you've watched and rated 3 1/2 stars or more on
+  average) that aren't on the list yet. Tap "+ Up next" to add one, or tap
+  its poster to see what it's about, its trailer and cast first. Seen it
+  already? "Seen it: add to Watched" adds it and opens it so you can rate it.
 
 Posters and smart search
   Posters are looked up automatically (the laptop needs internet for that,

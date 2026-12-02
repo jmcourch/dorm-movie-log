@@ -172,6 +172,23 @@ textarea{min-height:70px;resize:vertical}
 .pw .go:hover{background:var(--red);border-color:var(--red);color:#fff}
 @media(min-width:700px){.wall{grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:30px 22px}}
 .foot{font-size:13px;color:var(--mute);margin-top:22px;text-align:center}
+/* More like this: under the Up next list; a row to swipe on phones, a wall on computers */
+.picks{margin-top:30px}
+.pkh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px}
+.pkh h2{margin:0;font:400 30px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.04em;color:var(--pop);text-shadow:0 0 16px rgba(255,201,60,.35)}
+.pkh h2:focus{outline:0}
+.pkh p{margin:0;font-size:13.5px;color:var(--mute)}
+.picks>.status{margin:0}
+.pkr{list-style:none;display:flex;gap:14px;margin:0 calc(-1 * max(5vw,16px));padding:4px max(5vw,16px) 10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 max(5vw,16px);scrollbar-width:thin}
+.pk{flex:none;display:flex;flex-direction:column;width:124px;scroll-snap-align:start}
+.pkb{position:relative;display:block;width:100%;padding:0;border:0;border-radius:10px;overflow:hidden;background:#1a0b0f;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 12px 22px rgba(0,0,0,.55);transition:transform .25s var(--ease),box-shadow .25s}
+.pkb:hover{transform:translateY(-4px);box-shadow:0 0 0 1.5px rgba(255,201,60,.6),0 18px 30px rgba(0,0,0,.65)}
+.pkb .pos{width:100%;height:auto;aspect-ratio:2/3;border:0;border-radius:0}
+.pkb .pos.none{display:grid;place-content:center;padding:10px;text-align:center;background:linear-gradient(160deg,#6a1022,#1c070c);color:#fff3d6;font-size:18px;line-height:1.05}
+.pkw{display:block;overflow:hidden;margin-top:2px;font-size:12px;color:var(--mute);white-space:nowrap;text-overflow:ellipsis}
+.pkw b{font-weight:600;color:#e3d3d7}
+.pk .go{align-self:flex-start;margin:8px 0 0;min-height:36px;padding:0 12px;border-color:rgba(255,107,134,.6);color:var(--pink);font-size:13px}
+.pk .go:hover{background:var(--red);border-color:var(--red);color:#fff}
 
 /* ---- edit sheet, toast, login ---- */
 .shp{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:end}
@@ -199,6 +216,24 @@ textarea{min-height:70px;resize:vertical}
 a.pv:hover{transform:translateY(-3px);box-shadow:0 0 0 1.5px var(--pop),0 8px 16px rgba(0,0,0,.45)}
 .sheet .pvt{width:auto;padding:0 10px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none}
 .sheet .jw{margin:10px 0 0;font-size:12px;color:var(--mute)}
+/* the main actors: under the blurb on computers, after where to watch on phones */
+.shc{margin-top:16px}
+.shc:empty{display:none}
+.shc h3{margin:0 0 8px;font-size:15px}
+.crow{display:flex;gap:10px;margin:0 calc(-1 * max(4vw,16px));padding:2px max(4vw,16px) 8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 max(4vw,16px);scrollbar-width:thin} /* to the window's edges, so the next face peeks in */
+.sheet .act{flex:none;width:72px;scroll-snap-align:start;text-align:center;color:var(--ink);font-weight:400;text-decoration:none}
+.face{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 6px;border-radius:50%;overflow:hidden;background:linear-gradient(160deg,#4a1220,#1c070c);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.45);font:400 22px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.04em;color:#fff3d6;transition:transform .2s var(--ease),box-shadow .2s}
+.face img{display:block;width:100%;height:100%;object-fit:cover}
+a.act:hover .face{transform:translateY(-3px);box-shadow:0 0 0 2px var(--pop),0 10px 18px rgba(0,0,0,.5)}
+.act b,.act small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25}
+.act b{font-size:12.5px;font-weight:600}
+.act small{margin-top:2px;font-size:11.5px;color:var(--mute)}
+/* a pick from More like this, opened */
+.pkhead{align-self:end}
+.pkt{margin:0;font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;color:#fff4dc}
+.sheet .pkm{margin:5px 0 0;font-size:13.5px;color:var(--mute)}
+.sheet .pkwhy{margin:14px 0 0;font-size:14px;line-height:1.5}
+.pkwhy span{color:var(--pop);white-space:nowrap}
 .shbg{position:absolute;left:0;top:0;width:100%;height:260px;object-fit:cover;filter:blur(30px) saturate(1.3);opacity:.32;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);pointer-events:none}
 .sheet>:not(.shbg){position:relative}
 .avgl{display:block;font-size:13px;font-weight:500;color:var(--mute)}
@@ -430,8 +465,14 @@ html.noscroll{overflow:hidden}
 @media(min-width:900px){
   .wrap{max-width:1320px;padding:20px max(4vw,24px) 72px}
   .who{margin-bottom:8px}#status{margin:6px 2px 10px}
-  #appView{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);column-gap:16px;align-items:center;grid-template-areas:"who who" "tabs tools" "add add" "status status" "list list" "foot foot"}
+  #appView{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);column-gap:16px;align-items:center;grid-template-areas:"who who" "tabs tools" "add add" "status status" "list list" "picks picks" "foot foot"}
   .who{grid-area:who}.tabs{grid-area:tabs}.add{grid-area:add}.tools{grid-area:tools;margin-top:0}#status{grid-area:status}#list{grid-area:list}.foot{grid-area:foot}
+  .picks{grid-area:picks;margin-top:34px}
+  .pkr{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:24px 16px;margin:0;padding:4px 0 0;overflow:visible}
+  .pk{width:auto}
+  .crow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:0;padding:2px 0 8px;overflow:visible} /* all eight in one row */
+  .sheet .act{width:auto}
+  .face{width:min(58px,100%);height:auto;aspect-ratio:1}
   .add{grid-template-columns:minmax(0,1fr) 100px auto auto}
   .sheet{top:50%;bottom:auto;width:min(600px,calc(100% - 48px));max-height:min(90vh,880px);border:1px solid rgba(255,201,60,.22);border-radius:20px;transform:translate(-50%,-50%);transform-origin:50% 50%;padding:22px 26px 26px;animation:dlgIn .45s var(--ease)}
   .sheet.wide{width:min(900px,calc(100% - 48px))}
@@ -507,6 +548,7 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 <div class="wrbar"><p>The crew's stats since move-in. They update by themselves.</p><button class="btn" type="button" id="wplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.5 4.5v15l12-7.5z"/></svg>Play Crew Wrapped</button></div>
 <p id="status" class="status" role="status"></p>
 <ol id="list" class="tix"></ol>
+<section id="picks" class="picks" aria-labelledby="pkH" hidden></section>
 <div id="wrapped" class="wr"></div>
 <p class="foot">Tap a title to rate it, add notes, fix the year or move it between lists. Everyone's changes show up within a few seconds.<span id="sfoot"></span></p>
 </section>
@@ -770,6 +812,7 @@ function render(){
   $('#cW').textContent=W.length;$('#cN').textContent=N.length;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   $('#appView').classList.toggle('wrapping',tab==='wrapped');
+  pickTick();
   if(tab==='wrapped'){renderWrapped();return}
   const dest=tab==='watched'?'Watched':'Up next';$('#aGo').innerHTML='Add<span class="agl"> to '+dest+'</span>';$('#aGo').setAttribute('aria-label','Add to '+dest);
   const base=tab==='watched'?W:N;
@@ -1127,6 +1170,7 @@ function openSheet(id){
   '<label>Title<input id="eT" maxlength="120" value="'+esc(i.t)+'"></label>'+
   '<div class="row2"><label>Year<input id="eY" inputmode="numeric" maxlength="4" value="'+esc(i.y)+'"></label><div class="seg" id="eK"><button type="button" data-k="movie" aria-pressed="'+(i.k!=='show')+'">Movie</button><button type="button" data-k="show" aria-pressed="'+(i.k==='show')+'">Show</button></div></div>'+
   '<div id="eO" data-o="'+esc(i.o+'|'+SEARCH)+'">'+blurbHTML(i)+'</div>'+
+  '<div class="shc" id="eC"></div>'+
   '<div class="rates"><h3>Crew ratings <span class="avgl" id="eAvg">'+esc(avgText(i))+'</span></h3><div id="eR">'+rateRows(i)+'</div></div>'+
   '<label>Notes<textarea id="eN" rows="2" maxlength="400" placeholder="Best scene, who fell asleep, would rewatch…">'+esc(i.n)+'</textarea></label>'+
   (i.l==='watched'?'<label>Watched on<input id="eD" type="date" value="'+esc(i.d)+'"></label>':'')+
@@ -1161,13 +1205,8 @@ function openSheet(id){
     };
   }
   sh.querySelector('[data-close]').onclick=closeSheet;
-  const ex=$('#eX');
-  ex.onclick=e=>{const b=e.target.closest('[data-trailer]');if(b)openTV(b.dataset.trailer,b.dataset.tname,(byId(id)||i).t)};
-  ex.addEventListener('error',e=>{ // no thumbnail: the play button still works; no logo: the service's name instead
-    const im=e.target,pv=im.closest&&im.closest('.pv');
-    if(pv){pv.classList.add('pvt');pv.textContent=im.alt}else if(im.closest&&im.closest('.trl'))im.remove();
-  },true);
-  placeExtras();loadExtras(i);
+  wireExtras(()=>(byId(id)||i).t);
+  loadExtras('/api/items/'+encodeURIComponent(i.id)+'/extras',[i.id,i.t,i.y,i.k,i.tm].join('|'));
   sh.querySelector('[data-move]').onclick=async()=>{
     const to=i.l==='next'?'watched':'next';await flush();closeSheet();
     try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{l:to}));toast(to==='watched'?'Moved to Watched':'Moved to Up next')}catch(e){oops(e)}
@@ -1182,26 +1221,49 @@ function openSheet(id){
 }
 function closeSheet(){if(!openId)return;closeTV();flush();openId=null;$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';render();reelAuto()}
 
-// ----- trailer and where to watch: the laptop asks TMDB (only while smart search is on) -----
+// ----- trailer, where to watch and the cast: the laptop asks TMDB (only while smart search is on) -----
 const WIDE=matchMedia('(min-width:900px)'); // the details window's two-column layout
 function placeExtras(){ // moved in the page (not only on screen) so Tab goes through it in the order it's seen
-  const x=$('#eX'),to=x&&$(WIDE.matches?'#sheet .plink':'#sheet .acts');if(to&&x.nextElementSibling!==to)to.before(x);
+  const mv=(el,to)=>{if(el&&to&&el.nextElementSibling!==to)to.before(el)},acts=$('#sheet .acts'),x=$('#eX'),shp=$('#sheet .shp');
+  if(!WIDE.matches){mv(x,acts);mv($('#eC'),acts)}
+  else{if($('#sheet .plink'))mv(x,$('#sheet .plink'));else if(x&&shp&&x.parentNode!==shp)shp.append(x);mv($('#eC'),$('#sheet .rates')||acts)}
+  const hd=$('#sheet .pkhead'),to=$(WIDE.matches?'#sheet .shf':'#sheet .shp');
+  if(hd&&to&&hd.parentNode!==to){if(WIDE.matches)to.prepend(hd);else to.querySelector('.pos').after(hd)} // a pick's name: beside its poster on phones
 }
 WIDE.addEventListener('change',placeExtras);
+function wireExtras(title){
+  const ex=$('#eX');
+  ex.onclick=e=>{const b=e.target.closest('[data-trailer]');if(b)openTV(b.dataset.trailer,b.dataset.tname,title())};
+  ex.addEventListener('error',e=>{ // no thumbnail: the play button still works; no logo: the service's name instead
+    const im=e.target,pv=im.closest&&im.closest('.pv');
+    if(pv){pv.classList.add('pvt');pv.textContent=im.alt}else if(im.closest&&im.closest('.trl'))im.remove();
+  },true);
+  $('#eC').addEventListener('error',e=>{const f=e.target.closest&&e.target.closest('.face');if(f)f.textContent=f.dataset.i},true); // no headshot: initials
+  placeExtras();
+}
 const XC=new Map(); // what the laptop said this visit: title -> answer, so reopening one is instant
-async function loadExtras(i){
-  const box=$('#eX');if(!box)return;
-  if(!SEARCH){box.innerHTML=LOCAL?'<p class="status"><button type="button" class="link" data-setup>Turn on smart search</button> to see trailers and where to watch.</p>':'';return}
-  const k=[i.id,i.t,i.y,i.k,i.tm].join('|');let j=XC.get(k);
+async function loadExtras(url,k){
+  const box=$('#eX'),cast=$('#eC');if(!box)return;
+  if(!SEARCH){box.innerHTML=LOCAL?'<p class="status"><button type="button" class="link" data-setup>Turn on smart search</button> to see trailers, where to watch and who\'s in it.</p>':'';cast.innerHTML='';return}
+  let j=XC.get(k);
   if(!j){
     box.innerHTML='<p class="status">Finding the trailer and where to watch…</p>';
-    try{j=await api('GET','/api/items/'+encodeURIComponent(i.id)+'/extras')}
+    try{j=await api('GET',url)}
     catch(e){if(box.isConnected&&e.message!=='signin')box.innerHTML='<p class="status">'+esc(offline?'Can\'t reach the laptop for the trailer.':e.message)+'</p>';return}
     if(j.ready){if(XC.size>200)XC.clear();XC.set(k,j)}
   }
   if(!box.isConnected)return; // closed, or another title opened, while the laptop was asking
-  if(!j.ready){SEARCH=false;loadExtras(i);return} // the key was taken out since signing in
-  box.innerHTML=extrasHTML(j.x||{});
+  if(!j.ready){SEARCH=false;loadExtras(url,k);return} // the key was taken out since signing in
+  box.innerHTML=extrasHTML(j.x||{});cast.innerHTML=castHTML((j.x||{}).cast);
+}
+function castHTML(c){
+  if(!c||!c.length)return '';
+  return '<h3>Cast</h3><div class="crow">'+c.map(a=>{
+    const ini=esc(a.n.split(/\s+/).map(w=>w.charAt(0)).join('').slice(0,2)),id=Math.floor(+a.id)||0;
+    const face='<span class="face" data-i="'+ini+'" aria-hidden="true">'+(a.img?'<img src="'+esc(a.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':ini)+'</span>';
+    const body=face+'<b>'+esc(a.n)+'</b>'+(a.c?'<small>'+esc(a.c)+'</small>':'');
+    return id>0?'<a class="act" href="https://www.themoviedb.org/person/'+id+'" target="_blank" rel="noopener noreferrer">'+body+'</a>':'<span class="act">'+body+'</span>';
+  }).join('')+'</div>';
 }
 function extrasHTML(x){
   const link=x.link?esc(x.link):'',out=' target="_blank" rel="noopener noreferrer"';
@@ -1238,11 +1300,84 @@ function closeTV(){
 }
 tvEl.addEventListener('click',e=>{if(e.target===tvEl||e.target.closest('[data-tvclose]'))closeTV()});
 
+// ----- More like this: titles like the crew's favorites that aren't on the list yet, under Up next. The laptop
+// asks TMDB (only while smart search is on) when the Up next tab is opened and the list changed since last time.
+const pkEl=$('#picks');
+let pk={list:null,favs:0,msg:'',rev:-1,busy:false,want:true,html:'',open:null};
+const pickOf=tm=>(pk.list||[]).find(p=>p.tm===tm)||(pk.open&&pk.open.tm===tm?pk.open:null);
+const likes=p=>(p.why||[]).map(byId).filter((i,k,a)=>i&&a.findIndex(x=>x&&x.t===i.t)===k);
+function pickTick(){
+  if(tab==='next'&&me&&SEARCH&&pk.want&&!pk.busy&&(S.rev||S.items.length)){pk.want=false;if(pk.rev!==S.rev||!pk.list)loadPicks()}
+  drawPicks();
+}
+async function loadPicks(){
+  pk.busy=true;pk.rev=S.rev;if(!pk.list)pk.msg='Finding titles like your favorites…';drawPicks();
+  try{const j=await api('GET','/api/picks');if(!j.ready){SEARCH=false;pk.list=null}else{pk.list=j.picks||[];pk.favs=j.favs||0;pk.msg=''}}
+  catch(e){pk.rev=-1;if(e.message!=='signin')pk.msg=offline?'Can\'t reach the laptop for picks right now.':e.message}
+  finally{pk.busy=false;drawPicks()}
+}
+function drawPicks(){
+  if(tab!=='next'||!me||(!SEARCH&&!LOCAL)){pkEl.hidden=true;return}
+  const shown=(pk.list||[]).filter(p=>!dupOf(p)).slice(0,12);
+  const body=!SEARCH?'<p class="status">Get picks like the crew\'s favorites: <button type="button" class="link" data-setup>turn on smart search</button>.</p>':
+    shown.length?'<ol class="pkr">'+shown.map(p=>{
+      const like=likes(p)[0];
+      return '<li class="pk"><button class="pkb" type="button" data-pk="'+esc(p.tm)+'" aria-label="'+esc(p.t+(p.y?' ('+p.y+')':'')+(like?', like '+like.t:''))+'">'+art(p,true)+'</button>'+
+        '<span class="pwt">'+esc(p.t)+'</span><span class="pwm">'+[esc(p.y),kindOf(p)].filter(Boolean).join(' · ')+'</span>'+(like?'<span class="pkw">Like <b>'+esc(like.t)+'</b></span>':'')+
+        '<button class="go" type="button" data-pkadd="'+esc(p.tm)+'" aria-label="Add '+esc(p.t)+' to Up next">+ Up next</button></li>';
+    }).join('')+'</ol>':
+    '<p class="status">'+esc(pk.msg||(!pk.list?'':pk.favs?'Nothing new to suggest right now. Rate more favorites for more picks.':'Rate a few titles you\'ve watched 3½ stars or more, and ones like them show up here.'))+'</p>';
+  const h='<div class="pkh"><h2 id="pkH" tabindex="-1">More like this</h2><p>Picked from the crew\'s top-rated titles</p></div>'+body;
+  pkEl.hidden=false;
+  if(h===pk.html)return; // unchanged: keep the row where it was scrolled to
+  const r=pkEl.querySelector('.pkr'),x=r?r.scrollLeft:0;
+  pkEl.innerHTML=h;pk.html=h;
+  const r2=pkEl.querySelector('.pkr');if(r2)r2.scrollLeft=x;
+}
+pkEl.addEventListener('error',noPoster,true);
+function openPick(p){
+  hideSug();if(openId)closeSheet();openId='pick';pk.open=p;
+  const sh=$('#sheet');sh.setAttribute('aria-label',p.t);sh.className='sheet wide';
+  const ls=likes(p),meta=[esc(p.y),kindOf(p)].filter(Boolean).join(' · ');
+  sh.innerHTML=(p.p?'<img class="shbg" src="'+esc(p.p)+'" alt="" aria-hidden="true" referrerpolicy="no-referrer">':'')+
+  '<div class="sh-h"><h2>More like this</h2><button class="btn" type="button" data-close>Close</button></div>'+
+  '<div class="shg"><div class="shp">'+poster(p)+'<div class="pkhead"><h3 class="pkt">'+esc(p.t)+'</h3><p class="pkm">'+meta+'</p></div><div class="shx" id="eX" aria-live="polite"></div></div><div class="shf">'+
+  (ls.length?'<p class="pkwhy">Picked because the crew loved '+andList(ls.map(i=>'<b>'+esc(i.t)+'</b>'+(nRated(i)?' <span>★ '+avg(i).toFixed(1)+'</span>':'')))+'.</p>':'')+
+  (p.o?'<p class="blurb">'+esc(p.o)+'</p>':'')+
+  '<div class="shc" id="eC"></div>'+
+  '<div class="acts"><button class="btn" type="button" data-pkadd="'+esc(p.tm)+'">Add to Up next</button><button class="ghost" type="button" data-pkseen="'+esc(p.tm)+'">Seen it: add to Watched</button></div></div></div>';
+  $('#scrim').hidden=false;sh.hidden=false;
+  sh.querySelector('[data-close]').onclick=closeSheet;
+  sh.querySelector('.shp').addEventListener('error',noPoster,true);
+  const bg=sh.querySelector('.shbg');if(bg)bg.onerror=()=>bg.remove();
+  wireExtras(()=>p.t);
+  loadExtras('/api/extras?tm='+encodeURIComponent(p.tm),'tm|'+p.tm);
+  sh.querySelector('[data-close]').focus();
+}
+async function addPick(p,l,btn){
+  const d=dupOf(p);if(d){toast('“'+d.t+'” is already on '+(d.l==='next'?'Up next':'Watched'));return}
+  const row=[...pkEl.querySelectorAll('[data-pkadd]')],n=row.indexOf(btn); // added from the row: focus moves on to the next one
+  if(openId==='pick')closeSheet();
+  if(btn)btn.disabled=true;
+  try{
+    apply(await api('POST','/api/items',{t:p.t,y:p.y,k:p.k,p:p.p||'',tm:p.tm,l}));
+    if(l==='watched'){const i=dupOf(p);if(i)openSheet(i.id);toast('Added to Watched. Rate it while you\'re here.');return}
+    toast('Added “'+p.t+'” to Up next');
+    if(n>=0&&document.activeElement===document.body){const b=pkEl.querySelectorAll('[data-pkadd]');(b[Math.min(n,b.length-1)]||$('#pkH')).focus()}
+  }catch(e){if(btn&&btn.isConnected)btn.disabled=false;oops(e)}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pk],[data-pkadd],[data-pkseen]');if(!b)return;
+  const p=pickOf(b.dataset.pk||b.dataset.pkadd||b.dataset.pkseen);if(!p)return;
+  if(b.dataset.pk)openPick(p);else addPick(p,b.dataset.pkseen?'watched':'next',b);
+});
+
 // ----- login -----
 function showLogin(){
   me='';closeStory();$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();
   // signed out: don't keep showing the list's posters and counts
   S={rev:0,items:[]};seen.clear();XC.clear();clearReel();wrAnim=true;wrKey='';$('#wrapped').innerHTML='';
+  Object.assign(pk,{list:null,favs:0,msg:'',rev:-1,want:true,html:'',open:null});pkEl.innerHTML='';
   ['#nW','#nN','#nA'].forEach(s=>{const e=$(s);e.textContent='–';delete e.dataset.v});
   $('#pick').innerHTML=[...CREW,'Someone else'].map(n=>'<button type="button" data-name="'+esc(n)+'" aria-pressed="'+(picked===n)+'">'+esc(n)+'</button>').join('');
 }
@@ -1309,6 +1444,7 @@ document.addEventListener('keydown',e=>{
 document.querySelector('.tabs').onclick=e=>{
   const b=e.target.closest('[data-tab]');if(!b)return;
   wrAnim=b.dataset.tab==='wrapped'&&tab!=='wrapped'; // the cards deal themselves out each time the tab opens
+  if(b.dataset.tab==='next'&&tab!=='next')pk.want=true; // More like this catches up with the list
   tab=b.dataset.tab;q='';$('#q').value='';history.replaceState(null,'',{next:'#up-next',wrapped:'#wrapped'}[tab]||'#watched');render();
 };
 $('#aK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('#aK').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};

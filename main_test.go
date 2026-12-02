@@ -28,7 +28,37 @@ const heatExtras = `,"videos":{"results":[
 		"free":[{"provider_name":"Tubi","logo_path":"/tubi.jpg"}],
 		"ads":[{"provider_name":"Tubi","logo_path":"/tubi.jpg"},{"provider_name":"Pluto TV","logo_path":"/pluto.jpg"}],
 		"rent":[{"provider_name":"Apple TV","logo_path":"/apple.jpg"},{"provider_name":"Amazon Video","logo_path":"/amazon.jpg"}],
-		"buy":[{"provider_name":"Apple TV","logo_path":"/apple.jpg"},{"provider_name":"Vudu","logo_path":"/\"><x.jpg"}]}}}`
+		"buy":[{"provider_name":"Apple TV","logo_path":"/apple.jpg"},{"provider_name":"Vudu","logo_path":"/\"><x.jpg"}]}}},
+"credits":{"cast":[
+	{"id":3,"name":"Val Kilmer","character":"Chris Shiherlis","profile_path":"/vk.jpg","order":2},
+	{"id":1158,"name":"Al Pacino","character":"Lt. Vincent Hanna","profile_path":"/ap.jpg","order":0},
+	{"id":380,"name":"Robert De Niro","character":"Neil McCauley","profile_path":"/bad path.jpg","order":1},
+	{"id":9,"name":"  ","character":"Nobody","order":3},
+	{"id":11,"name":"Extra 1","order":4},{"id":12,"name":"Extra 2","order":5},{"id":13,"name":"Extra 3","order":6},
+	{"id":14,"name":"Extra 4","order":7},{"id":15,"name":"Extra 5","order":8},{"id":16,"name":"Extra 6","order":9}]}`
+
+// Chainsaw Man's cast over all its seasons: the main actors are the ones in the most episodes.
+const chainsawCast = `,"aggregate_credits":{"cast":[
+	{"id":20,"name":"Guest Star","roles":[{"character":"Zombie","episode_count":1}],"total_episode_count":1,"order":0},
+	{"id":21,"name":"Kikunosuke Toya","profile_path":"/kt.jpg","roles":[{"character":"Chainsaw Man","episode_count":3},{"character":"Denji","episode_count":12}],"total_episode_count":12,"order":1},
+	{"id":22,"name":"Fairouz Ai","roles":[{"character":"Power","episode_count":10}],"total_episode_count":10,"order":2}]}`
+
+// What TMDB recommends for Heat and for Chainsaw Man. Only titles that are out, have a poster,
+// enough votes and aren't for adults count; "Both Lists" is recommended for both.
+const heatRecs = `{"results":[
+	{"id":1,"media_type":"movie","title":"Collateral","release_date":"2004-08-05","poster_path":"/col.jpg","overview":"A cab driver  picks up a hitman.","vote_count":7000},
+	{"id":2,"title":"Thief","release_date":"1981-03-27","poster_path":"/thief.jpg","vote_count":900},
+	{"id":3,"media_type":"movie","title":"No Poster","release_date":"2000-01-01","vote_count":900},
+	{"id":4,"media_type":"movie","title":"Not Out Yet","release_date":"2999-01-01","poster_path":"/x.jpg","vote_count":900},
+	{"id":5,"media_type":"movie","title":"Barely Seen","release_date":"2001-01-01","poster_path":"/x.jpg","vote_count":3},
+	{"id":10,"media_type":"movie","title":"Little Known","release_date":"1962-01-01","poster_path":"/x.jpg","vote_count":400},
+	{"id":6,"media_type":"movie","title":"Grown Ups Only","release_date":"2001-01-01","poster_path":"/x.jpg","vote_count":900,"adult":true},
+	{"id":7,"media_type":"movie","title":"Spider-Man","release_date":"2002-05-01","poster_path":"/sm.jpg","vote_count":20000},
+	{"id":8,"media_type":"tv","name":"Both Lists","first_air_date":"2010-01-01","poster_path":"/both.jpg","vote_count":500}]}`
+
+const chainsawRecs = `{"results":[
+	{"id":9,"media_type":"tv","name":"Jujutsu Kaisen","first_air_date":"2020-10-03","poster_path":"/jjk.jpg","vote_count":4000},
+	{"id":8,"media_type":"tv","name":"Both Lists","first_air_date":"2010-01-01","poster_path":"/both.jpg","vote_count":500}]}`
 
 // A stand-in for TMDB with one movie, one show and a key that it accepts. It returns how many
 // requests it has had.
@@ -57,13 +87,21 @@ func fakeTMDB(t *testing.T) func() int64 {
 			w.Write([]byte(`{"results":[]}`))
 		case "/movie/949":
 			extras := ""
-			if q.Get("append_to_response") == "videos,watch/providers" {
+			if q.Get("append_to_response") == "videos,watch/providers,credits" {
 				extras = heatExtras
 			}
 			w.Write([]byte(`{"id":949,"runtime":170,"overview":"  A group of high-end professional thieves\r\n\r\nstart to feel the heat. ","genres":[{"id":80,"name":"Crime"},{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]` + extras + `}`))
 		case "/tv/114410": // no trailer, and streaming only outside the US
+			cast := ""
+			if q.Get("append_to_response") == "videos,watch/providers,aggregate_credits" {
+				cast = chainsawCast
+			}
 			w.Write([]byte(`{"id":114410,"episode_run_time":[24],"genres":[{"id":16,"name":"Animation"},{"id":10759,"name":"Action & Adventure"}],` +
-				`"videos":{"results":[]},"watch/providers":{"results":{"JP":{"link":"https://www.themoviedb.org/tv/114410/watch?locale=JP","flatrate":[{"provider_name":"Crunchyroll","logo_path":"/cr.jpg"}]}}}}`))
+				`"videos":{"results":[]},"watch/providers":{"results":{"JP":{"link":"https://www.themoviedb.org/tv/114410/watch?locale=JP","flatrate":[{"provider_name":"Crunchyroll","logo_path":"/cr.jpg"}]}}}` + cast + `}`))
+		case "/movie/949/recommendations":
+			w.Write([]byte(heatRecs))
+		case "/tv/114410/recommendations":
+			w.Write([]byte(chainsawRecs))
 		default:
 			w.WriteHeader(404)
 		}
@@ -129,6 +167,7 @@ func TestTMDBPoster(t *testing.T) {
 func TestTMDBExtras(t *testing.T) {
 	fakeTMDB(t)
 	logo := func(f string) string { return "https://image.tmdb.org/t/p/w92/" + f }
+	face := func(f string) string { return "https://image.tmdb.org/t/p/w185/" + f }
 	x, err := tmdbExtras("good", "movie/949")
 	want := Extras{
 		Trailer: "bbbbbbbbbbb", TName: "Official Trailer",
@@ -136,14 +175,21 @@ func TestTMDBExtras(t *testing.T) {
 		Stream: []Provider{{"Netflix", logo("nf.jpg")}, {"Max", logo("max.jpg")}},
 		Free:   []Provider{{"Tubi", logo("tubi.jpg")}, {"Pluto TV", logo("pluto.jpg")}},
 		Rent:   []Provider{{"Apple TV", logo("apple.jpg")}, {"Amazon Video", logo("amazon.jpg")}, {"Vudu", ""}},
+		Cast: []Actor{ // in billing order, at most 8, no nameless ones, no headshot from a strange path
+			{1158, "Al Pacino", "Lt. Vincent Hanna", face("ap.jpg")}, {380, "Robert De Niro", "Neil McCauley", ""},
+			{3, "Val Kilmer", "Chris Shiherlis", face("vk.jpg")}, {11, "Extra 1", "", ""}, {12, "Extra 2", "", ""},
+			{13, "Extra 3", "", ""}, {14, "Extra 4", "", ""}, {15, "Extra 5", "", ""},
+		},
 	}
 	if err != nil || !reflect.DeepEqual(x, want) {
 		t.Errorf("movie: got %+v, %v; want %+v", x, err, want)
 	}
-	empty := Extras{Stream: []Provider{}, Free: []Provider{}, Rent: []Provider{}}
-	if x, err := tmdbExtras("good", "tv/114410"); err != nil || !reflect.DeepEqual(x, empty) {
-		t.Errorf("show with nothing in the US: got %+v, %v", x, err)
+	show := noExtras()
+	show.Cast = []Actor{{21, "Kikunosuke Toya", "Denji", face("kt.jpg")}, {22, "Fairouz Ai", "Power", ""}, {20, "Guest Star", "Zombie", ""}}
+	if x, err := tmdbExtras("good", "tv/114410"); err != nil || !reflect.DeepEqual(x, show) {
+		t.Errorf("show with nothing in the US: got %+v, %v; want %+v", x, err, show)
 	}
+	empty := noExtras()
 	if x, err := tmdbExtras("good", "movie/1"); err != nil || !reflect.DeepEqual(x, empty) {
 		t.Errorf("id TMDB doesn't have: got %+v, %v", x, err)
 	}
@@ -198,6 +244,109 @@ func TestExtrasHandler(t *testing.T) {
 	}
 	st.IPs = map[string]string{}
 	if code, _ := get("1"); code != 401 {
+		t.Errorf("not signed in: got %d", code)
+	}
+}
+
+// A pick in More like this isn't on the list, so its extras are found by its TMDB id.
+func TestExtrasByTM(t *testing.T) {
+	fakeTMDB(t)
+	old := st
+	t.Cleanup(func() { st = old; clear(exCache) })
+	clear(exCache)
+	st = Store{TMDB: "good", IPs: map[string]string{"192.0.2.1": "Liam"}, Tokens: map[string]string{}}
+	get := func(tm string) (int, map[string]any) {
+		w := httptest.NewRecorder()
+		extrasByTM(w, httptest.NewRequest("GET", "/api/extras?tm="+tm, nil))
+		var body map[string]any
+		json.Unmarshal(w.Body.Bytes(), &body)
+		return w.Code, body
+	}
+	if code, body := get("movie/949"); code != 200 || body["x"].(map[string]any)["trailer"] != "bbbbbbbbbbb" {
+		t.Errorf("by id: got %d %v", code, body)
+	}
+	for _, tm := range []string{"", "movie/", "person/3", "movie/1x", "../movie/949"} {
+		if code, _ := get(tm); code != 400 {
+			t.Errorf("%q: got %d, want 400", tm, code)
+		}
+	}
+}
+
+func TestPicks(t *testing.T) {
+	calls := fakeTMDB(t)
+	old := st
+	t.Cleanup(func() { st = old; clear(recCache) })
+	clear(recCache)
+	st = Store{
+		Items: []Item{
+			{ID: "m1", T: "Heat", Y: "1995", K: "movie", L: "watched", TM: "movie/949", R: map[string]float64{"Jake": 5, "Liam": 4.5}},
+			{ID: "m2", T: "Chainsaw Man", Y: "2022", K: "show", L: "watched", R: map[string]float64{"Owen": 4}}, // found by search
+			{ID: "m3", T: "Spider-Man", Y: "2002", K: "movie", L: "watched", R: map[string]float64{"Jake": 2}},  // not a favorite
+			{ID: "m4", T: "Nothing Like It", K: "movie", L: "next"},
+		},
+		IPs:    map[string]string{"192.0.2.1": "Liam"},
+		Tokens: map[string]string{},
+	}
+	type answer struct {
+		Ready bool
+		Picks []Pick
+		Favs  int
+	}
+	get := func() (int, answer) {
+		w := httptest.NewRecorder()
+		picks(w, httptest.NewRequest("GET", "/api/picks", nil))
+		var a answer
+		json.Unmarshal(w.Body.Bytes(), &a)
+		return w.Code, a
+	}
+	titles := func(ps []Pick) (out []string) {
+		for _, p := range ps {
+			out = append(out, p.T)
+		}
+		return out
+	}
+
+	if code, a := get(); code != 200 || a.Ready {
+		t.Errorf("no key: got %d %+v", code, a)
+	}
+	st.TMDB = "good"
+	code, a := get()
+	// recommended for both favorites first, then by how loved the favorite is and how close the match,
+	// but after two like Heat, Chainsaw Man's gets a turn before Heat's third; Spider-Man is on the
+	// list already and the rest don't count
+	if want := []string{"Both Lists", "Collateral", "Jujutsu Kaisen", "Thief"}; code != 200 || !a.Ready || a.Favs != 2 || !reflect.DeepEqual(titles(a.Picks), want) {
+		t.Fatalf("picks: got %d, %d favorites, %v; want %v", code, a.Favs, titles(a.Picks), want)
+	}
+	if p := a.Picks[0]; p.K != "show" || p.TM != "tv/8" || !reflect.DeepEqual(p.Why, []string{"m1", "m2"}) {
+		t.Errorf("Both Lists: got %+v", p)
+	}
+	want := Pick{Hit: Hit{T: "Collateral", Y: "2004", K: "movie", P: "https://image.tmdb.org/t/p/w342/col.jpg", TM: "movie/1"}, O: "A cab driver picks up a hitman.", Why: []string{"m1"}}
+	if !reflect.DeepEqual(a.Picks[1], want) {
+		t.Errorf("Collateral: got %+v, want %+v", a.Picks[1], want)
+	}
+	if p := a.Picks[3]; p.K != "movie" || p.TM != "movie/2" { // no media_type: the same kind as the favorite
+		t.Errorf("Thief: got %+v", p)
+	}
+
+	before := calls()
+	st.Items = append(st.Items, Item{ID: "m5", T: "Collateral", Y: "2004", K: "movie", L: "next", TM: "movie/1"})
+	if _, a := get(); calls() != before || !reflect.DeepEqual(titles(a.Picks), []string{"Both Lists", "Thief", "Jujutsu Kaisen"}) {
+		t.Errorf("after adding Collateral: %v, %d new TMDB calls", titles(a.Picks), calls()-before)
+	}
+
+	st.Items[0].R, st.Items[1].R = map[string]float64{"Jake": 3}, map[string]float64{}
+	if code, a := get(); code != 200 || a.Favs != 0 || a.Picks == nil || len(a.Picks) != 0 {
+		t.Errorf("no favorites: got %d %+v", code, a)
+	}
+
+	st.Items[0].R = map[string]float64{"Jake": 4}
+	clear(recCache)
+	st.TMDB = "bad"
+	if code, _ := get(); code != 502 {
+		t.Errorf("bad key: got %d", code)
+	}
+	st.IPs = map[string]string{}
+	if code, _ := get(); code != 401 {
 		t.Errorf("not signed in: got %d", code)
 	}
 }
