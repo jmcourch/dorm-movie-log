@@ -26,9 +26,11 @@ Signing in
 
 Ratings
   Tap a watched title's rating badge (or the title) and give it half a star
-  to 5 stars: tap the left side of a star for a half (on a computer, the
-  arrow keys work too). Tap your own rating again to take it away. The
-  badge shows the crew's average and how many of you rated it.
+  to 10 stars: tap a star, or slide your finger along them, and tap the
+  left side of a star for a half (on a computer, the arrow keys work too).
+  Tap your own rating again to take it away. The badge shows the crew's
+  average out of 10 and how many of you rated it. Ratings from before the
+  switch to 10 stars count double: 4 stars became 8.
   "Top rated" in the sort menu puts the best ones first.
 
 The poster reel and Spin for tonight
@@ -56,7 +58,7 @@ Trailers, where to watch and the cast
 
 More like this
   With smart search on, the Up next tab suggests movies and shows like the
-  crew's favorites (anything you've watched and rated 3 1/2 stars or more on
+  crew's favorites (anything you've watched and rated 7 stars or more on
   average) that aren't on the list yet. Tap "+ Up next" to add one, or tap
   its poster to see what it's about, its trailer and cast first. Seen it
   already? "Seen it: add to Watched" adds it and opens it so you can rate it.

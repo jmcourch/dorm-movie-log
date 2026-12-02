@@ -351,9 +351,10 @@ func TestPicks(t *testing.T) {
 	}
 }
 
-// Half stars: a list saved with whole stars loads unchanged, a half star is kept, anything that
-// isn't a half or whole star from 0.5 to 5 is ignored, and 0 takes the rating away.
-func TestHalfStarRatings(t *testing.T) {
+// 10 stars in half stars, saved out of 5 in quarters: a list saved with whole stars loads unchanged,
+// a quarter (half a star of 10) is kept, anything that isn't a quarter from 0.25 to 5 is ignored,
+// and 0 takes the rating away.
+func TestRatings(t *testing.T) {
 	oldSt, oldPath := st, dataPath
 	t.Cleanup(func() { st, dataPath = oldSt, oldPath })
 	dataPath = filepath.Join(t.TempDir(), "data.json")
@@ -378,20 +379,21 @@ func TestHalfStarRatings(t *testing.T) {
 		want float64
 	}{
 		{`{"rate":3.5}`, 3.5},
-		{`{"rate":0.5}`, 0.5},
-		{`{"rate":5}`, 5},
-		{`{"rate":2.3}`, 5}, // not a half star: ignored
-		{`{"rate":5.5}`, 5}, // more than five
-		{`{"rate":-1}`, 5},  // less than nothing
-		{`{"rate":"4"}`, 5}, // not a number
-		{`{"rate":4.5}`, 4.5},
+		{`{"rate":0.25}`, 0.25}, // half a star of 10
+		{`{"rate":5}`, 5},       // 10 stars
+		{`{"rate":2.3}`, 5},     // not a quarter: ignored
+		{`{"rate":0.1}`, 5},
+		{`{"rate":5.25}`, 5},    // more than 10 stars
+		{`{"rate":-1}`, 5},      // less than nothing
+		{`{"rate":"4"}`, 5},     // not a number
+		{`{"rate":3.75}`, 3.75}, // 7½ stars
 	} {
 		if code := rate(c.body); code != 200 || st.Items[0].R["Liam"] != c.want {
 			t.Errorf("%s: got %d, Liam %v; want %v", c.body, code, st.Items[0].R["Liam"], c.want)
 		}
 	}
 	b, _ := os.ReadFile(dataPath)
-	if !strings.Contains(string(b), `"Jake": 4,`) || !strings.Contains(string(b), `"Liam": 4.5`) {
+	if !strings.Contains(string(b), `"Jake": 4,`) || !strings.Contains(string(b), `"Liam": 3.75`) {
 		t.Errorf("saved list should keep whole stars as whole numbers: %s", b)
 	}
 	if rate(`{"rate":0}`); len(st.Items[0].R) != 2 {

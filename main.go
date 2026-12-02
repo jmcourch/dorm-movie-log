@@ -51,7 +51,7 @@ type Item struct {
 	Y  string             `json:"y"`  // year
 	K  string             `json:"k"`  // movie | show
 	L  string             `json:"l"`  // watched | next
-	R  map[string]float64 `json:"r"`  // ratings by person: 0.5 to 5 in half stars (older lists have whole stars)
+	R  map[string]float64 `json:"r"`  // ratings by person: 0.25 to 5 in quarters, shown as 10 stars in half stars (older lists have half and whole numbers)
 	N  string             `json:"n"`  // notes
 	D  string             `json:"d"`  // date watched, YYYY-MM-DD
 	By string             `json:"by"` // who added it
@@ -1431,9 +1431,10 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	writeJSON(w, 200, listLocked())
 }
 
-// okRating accepts a rating from half a star to five, in half stars.
+// okRating accepts a rating from 0.25 to 5 in quarters: the page shows it as half a star to
+// 10 stars, in half stars (3.75 is 7½ stars). Older half and whole stars are quarters too.
 func okRating(n float64) bool {
-	return n >= 0.5 && n <= 5 && n*2 == float64(int(n*2))
+	return n >= 0.25 && n <= 5 && n*4 == float64(int(n*4))
 }
 
 func patchItem(w http.ResponseWriter, r *http.Request, user string) {

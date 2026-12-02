@@ -143,7 +143,7 @@ textarea{min-height:70px;resize:vertical}
 .tkb.tilting .pos{transform:scale(1.08) rotate(-2deg)}
 .go{margin-right:12px;min-height:44px;padding:0 14px;border:1.5px solid #b30d2b;border-radius:22px;background:none;color:#b30d2b;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,transform .15s}
 .go:hover{background:#c8102e;color:#fff}.go:active{transform:scale(.96)}
-.bl{grid-column:2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:-6px 16px 12px 70px;font-size:13px;line-height:1.45;color:#5e4838;cursor:pointer}
+.tbl{grid-column:2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:-6px 16px 12px 70px;font-size:13px;line-height:1.45;color:#5e4838;cursor:pointer}
 .tkb.hasbl .stub{grid-row:span 2}
 .score{display:grid;justify-items:center;gap:2px;margin-right:12px;min-width:66px;min-height:54px;padding:7px 9px;border:0;border-radius:11px;background:linear-gradient(180deg,#341219,#1a080c);cursor:pointer;line-height:1.1;box-shadow:inset 0 0 0 1px rgba(255,201,60,.35),0 3px 0 #0d0406,0 6px 12px rgba(40,10,10,.35);transition:transform .25s var(--ease)}
 .score:hover{transform:translateY(-2px) scale(1.05)}
@@ -250,18 +250,19 @@ a.act:hover .face{transform:translateY(-3px);box-shadow:0 0 0 2px var(--pop),0 1
 .blurb{margin:14px 0 0;padding:2px 0 2px 12px;border-left:2px solid rgba(255,201,60,.5);font-size:15px;line-height:1.6}
 .rates{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .rates h3{margin:0 0 4px;font-size:15px}
-.rp{display:grid;grid-template-columns:64px auto minmax(0,1fr);align-items:center}
-.rp span{font-weight:600}
+/* 10 stars: under the name on phones, beside it on computers */
+.rp{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "s s";align-items:center;margin-top:8px}
+.rp>span{grid-area:n;font-weight:600}
 .rp small{color:var(--mute);font-weight:400}
-.rv{padding-left:6px;font-size:15px;color:var(--pop);font-variant-numeric:tabular-nums}
-.stars{display:flex;border-radius:10px}
+.rv{grid-area:v;padding-left:6px;font-size:15px;color:var(--pop);font-variant-numeric:tabular-nums}
+.stars{grid-area:s;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:420px;border-radius:10px}
 /* a star is two copies: the dim one, and the gold one on top, shown whole or cut in half */
-.sc{position:relative;display:block;width:44px;height:44px;padding:8px;font-style:normal;color:rgba(255,255,255,.16);transition:transform .2s var(--ease)}
+.sc{position:relative;display:block;aspect-ratio:1;padding:16%;font-style:normal;color:rgba(255,255,255,.16);transition:transform .2s var(--ease)}
 .sc svg{display:block;width:100%;height:100%}
-.sc svg+svg{position:absolute;left:8px;top:8px;width:28px;height:28px;color:var(--pop);filter:drop-shadow(0 0 6px rgba(255,201,60,.7));visibility:hidden;transition:opacity .15s}
+.sc svg+svg{position:absolute;left:16%;top:16%;width:68%;height:68%;color:var(--pop);filter:drop-shadow(0 0 5px rgba(255,201,60,.7));visibility:hidden;transition:opacity .15s}
 .sc.on svg+svg{visibility:visible}
 .sc.h svg+svg{visibility:visible;clip-path:inset(-12px 50% -12px -12px)}
-.mine{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mine{cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .mine .sc.hv{transform:scale(1.25) rotate(-10deg)}
 .mine.prev .sc svg+svg,.mine.prev+.rv{opacity:.65}
 .sheet .rhint{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
@@ -362,7 +363,7 @@ a.act:hover .face{transform:translateY(-3px);box-shadow:0 0 0 2px var(--pop),0 1
 .wpos.sm{--w:calc(46px*var(--z));border-radius:5px;transform:none}
 .wpos .pos,.wfan .pos{width:100%;height:100%;border:0;border-radius:0;object-fit:cover}
 .wpos.sm .pos.none{padding:2px;font-size:9px}
-.wst{color:var(--pop);font-size:calc(19px*var(--z));letter-spacing:.08em;white-space:nowrap}
+.wst{color:var(--pop);font-size:calc(15px*var(--z));letter-spacing:.03em;white-space:nowrap}
 .wst i{font-style:normal;color:rgba(255,255,255,.2)}
 .wst b{font-weight:inherit;color:transparent;background:linear-gradient(90deg,var(--pop) 46%,rgba(255,255,255,.2) 46%);-webkit-background-clip:text;background-clip:text}
 .lite .wst{color:#b30d2b}.lite .wst i{color:rgba(42,20,8,.18)}
@@ -483,6 +484,7 @@ html.noscroll{overflow:hidden}
   .shx{margin-top:18px;padding-top:0;border-top:0}
   .shp label:first-child{margin-top:12px}
   .shf>label:first-child{margin-top:4px}
+  .rp{grid-template-columns:64px minmax(0,420px) auto;grid-template-areas:"n s v";justify-content:start;margin-top:2px}
   .wrbar{grid-area:tools;margin-top:0;justify-content:flex-end}#wrapped{grid-area:list}
   .wc-sum{grid-column:span 2}
 }
@@ -498,7 +500,7 @@ html.noscroll{overflow:hidden}
 @media(max-width:430px){.spl{display:none}.tabs button{font-size:15px}.tabs em{margin-left:4px;padding:1px 6px;font-size:12px}.tabs svg{display:none}}
 @media(min-width:900px) and (max-width:1099px){.view span{display:none}}
 @media(max-width:389px){.agl{display:none}}
-@media(max-width:600px){.score .yo{display:none}.add{grid-template-columns:70px auto minmax(0,1fr)}.add .seg button{padding:0 10px}.add .btn{padding:0 12px;font-size:14.5px}.wall{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:20px 12px}.ac{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) auto}#q{grid-column:1/-1}.view span{display:none}.rmodes button{padding:0 10px;font-size:12.5px}.spin{padding:0 13px 0 11px;font-size:13px}.go{padding:0 11px;font-size:13px}.hero{padding-top:50px}.stats{gap:6px}.stats span{font-size:10.5px;letter-spacing:.04em}.main{gap:10px;padding:10px}.bl{margin:-6px 10px 12px 62px}.score{min-width:58px;margin-right:8px;padding:6px 7px}}
+@media(max-width:600px){.score .yo{display:none}.add{grid-template-columns:70px auto minmax(0,1fr)}.add .seg button{padding:0 10px}.add .btn{padding:0 12px;font-size:14.5px}.wall{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:20px 12px}.ac{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) auto}#q{grid-column:1/-1}.view span{display:none}.rmodes button{padding:0 10px;font-size:12.5px}.spin{padding:0 13px 0 11px;font-size:13px}.go{padding:0 11px;font-size:13px}.hero{padding-top:50px}.stats{gap:6px}.stats span{font-size:10.5px;letter-spacing:.04em}.main{gap:10px;padding:10px}.tbl{margin:-6px 10px 12px 62px}.score{min-width:58px;margin-right:8px;padding:6px 7px}}
 /* idle page (a minute without input): everything holds still until someone moves */
 body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sign{transform:rotateX(8deg)}.sbars .on b{transform:none}}
@@ -574,14 +576,18 @@ const byId=id=>S.items.find(i=>i.id===id);
 const hasO=i=>i.o&&i.o!=='-'; // a blurb: what it's about, looked up from TMDB by the laptop
 function blurbHTML(i){return hasO(i)?'<p class="blurb">'+esc(i.o)+'</p>':!i.o&&SEARCH?'<p class="status">Looking up what it\'s about…</p>':''}
 const nRated=i=>Object.values(i.r||{}).filter(n=>n>0).length;
-// someone's own rating, in half stars: 3.5 -> "3½"
-const half=v=>v%1?(Math.floor(v)||'')+'½':String(v);
-const rateText=v=>v?half(v)+(v<=1?' star':' stars'):'not rated';
-const cells=v=>[1,2,3,4,5].map(n=>'<i class="sc'+(v>=n?' on':v>=n-.5?' h':'')+'">'+STAR+STAR+'</i>').join('');
+// Ratings are saved out of 5 (older lists in half or whole stars, now in quarters) and shown out of 10 stars,
+// in half stars: a saved 3.75 is 7½ stars. Sorting and Wrapped's thresholds work on the saved numbers.
+const TEN=v=>v*2;
+const half=v=>v%1?(Math.floor(v)||'')+'½':String(v); // stars out of 10: 7.5 -> "7½"
+const one=v=>half(TEN(v)); // a saved rating as shown: 3.75 -> "7½"
+const avgS=v=>TEN(v).toFixed(1); // a saved average as shown: 4.2 -> "8.4"
+const rateText=v=>v?one(v)+' out of 10':'not rated';
+const cells=v=>[1,2,3,4,5,6,7,8,9,10].map(n=>'<i class="sc'+(v>=n?' on':v>=n-.5?' h':'')+'">'+STAR+STAR+'</i>').join(''); // v out of 10
 const paint=(el,v)=>el.querySelectorAll('.sc').forEach((c,k)=>{c.classList.toggle('on',v>=k+1);c.classList.toggle('h',v<k+1&&v>=k+.5)});
-const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avg(i).toFixed(1)+' from '+n+(n===1?' rating':' ratings'):'No ratings yet'};
+const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avgS(avg(i))+' from '+n+(n===1?' rating':' ratings'):'No ratings yet'};
 const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
-  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(avgText(i))+'"><b>'+(n?'★ '+avg(i).toFixed(1):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+half(mine)+'</span>':''):'not yet')+'</small></button>'};
+  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(n?'Average '+avgS(avg(i))+' out of 10 from '+n+(n===1?' rating':' ratings'):avgText(i))+'"><b>'+(n?'★ '+avgS(avg(i)):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+one(mine)+'</span>':''):'not yet')+'</small></button>'};
 const setStatus=t=>{$('#status').textContent=t||''};
 const poster=i=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="pos none" aria-hidden="true">'+esc((i.t||'?').replace(/^The /,'').charAt(0))+'</span>';
 const noPoster=e=>{if(e.target.matches('img.wbg'))e.target.remove();if(e.target.matches('img.pos'))e.target.replaceWith(Object.assign(document.createElement('span'),{className:'pos none',textContent:e.target.dataset.t||''}))};
@@ -654,7 +660,7 @@ function renderReel(){
   slots=[];for(let k=Math.ceil(8/list.length);k>0;k--)slots.push(...list); // at least 8 places, so a short list still makes a ring
   const n=slots.length,step=360/n;
   ringEl.style.setProperty('--step',step+'deg');
-  ringEl.innerHTML=slots.map((i,k)=>{const a=avg(i);return '<button class="rc" type="button" tabindex="-1" data-k="'+k+'" style="--i:'+k+'" aria-label="'+esc(i.t)+'">'+art(i)+(a&&i.l==='watched'?'<span class="chip">★ '+a.toFixed(1)+'</span>':'')+'<i class="sh"></i></button>'}).join('');
+  ringEl.innerHTML=slots.map((i,k)=>{const a=avg(i);return '<button class="rc" type="button" tabindex="-1" data-k="'+k+'" style="--i:'+k+'" aria-label="'+esc(i.t)+'">'+art(i)+(a&&i.l==='watched'?'<span class="chip">★ '+avgS(a)+'</span>':'')+'<i class="sh"></i></button>'}).join('');
   cards=[...ringEl.children];cards.forEach(c=>{c._sh=c.lastChild;c._o=-1});
   const at=keep?slots.findIndex(i=>i.id===keep):-1;
   stopReel();rot=at>0?-at*step:0;front=-1;
@@ -687,7 +693,7 @@ function setFront(f){
   if(i.l==='next')meta.push(i.by?'added by '+esc(i.by):'');
   else{
     if(reelMode==='recent'&&i.d)meta.push('watched '+new Date(i.d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}));
-    meta.push(n?'<em>★ '+avg(i).toFixed(1)+'</em> from '+n+(n===1?' rating':' ratings'):'not rated yet');
+    meta.push(n?'<em>★ '+avgS(avg(i))+'</em> from '+n+(n===1?' rating':' ratings'):'not rated yet');
   }
   const cap=$('#cap');
   cap.innerHTML='<b>'+esc(i.t)+'</b><span>'+meta.filter(Boolean).join(' · ')+'</span>';
@@ -807,7 +813,7 @@ function render(){
   countTo($('#nW'),W.length);
   countTo($('#nN'),N.length);
   const rated=W.map(avg).filter(a=>a>0);
-  $('#nA').textContent=rated.length?'★ '+(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1):'–';
+  $('#nA').textContent=rated.length?'★ '+avgS(rated.reduce((a,b)=>a+b,0)/rated.length):'–';
   renderReel();
   $('#cW').textContent=W.length;$('#cN').textContent=N.length;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
@@ -830,13 +836,13 @@ function render(){
     const isNew=!seen.has(i.id),d=isNew?Math.min(fresh++*45,700):0,anim=(isNew?' enter':'')+'"'+(d?' style="--d:'+d+'ms"':'');
     if(view==='posters'){
       const n=nRated(i);
-      return '<li class="pw'+anim+'><button class="pwb" data-open="'+esc(i.id)+'" aria-label="'+esc(i.t+(n?', average '+avg(i).toFixed(1):''))+'">'+art(i,true)+
-        (i.l==='next'?'<span class="nbadge">Next · '+num.get(i.id)+'</span>':n?'<span class="chip">★ '+avg(i).toFixed(1)+'</span>':'')+'</button>'+
+      return '<li class="pw'+anim+'><button class="pwb" data-open="'+esc(i.id)+'" aria-label="'+esc(i.t+(n?', average '+avgS(avg(i))+' out of 10':''))+'">'+art(i,true)+
+        (i.l==='next'?'<span class="nbadge">Next · '+num.get(i.id)+'</span>':n?'<span class="chip">★ '+avgS(avg(i))+'</span>':'')+'</button>'+
         '<span class="pwt">'+esc(i.t)+'</span><span class="pwm">'+[esc(i.y),kindOf(i),i.n?'notes':''].filter(Boolean).join(' · ')+'</span>'+
         (i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':'')+'</li>';
     }
     const meta=[esc(i.y),kindOf(i),i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · '),bl=i.l==='next'&&hasO(i); // Up next shows what each one is about
-    return '<li class="tk'+anim+'><div class="tkb'+(bl?' hasbl':'')+'"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':score(i))+(bl?'<p class="bl" data-open="'+esc(i.id)+'" aria-hidden="true">'+esc(i.o)+'</p>':'')+'</div></li>';
+    return '<li class="tk'+anim+'><div class="tkb'+(bl?' hasbl':'')+'"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':score(i))+(bl?'<p class="tbl" data-open="'+esc(i.id)+'" aria-hidden="true">'+esc(i.o)+'</p>':'')+'</div></li>';
   }).join(''));
   rows.forEach(i=>seen.add(i.id));
 }
@@ -863,7 +869,7 @@ const newer=(a,b)=>(b.d||'').localeCompare(a.d||'')||(b.at||0)-(a.at||0);
 const ratingsOf=i=>Object.entries(i.r||{}).filter(e=>e[1]>0);
 const andList=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
 const hm=m=>m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
-const stars5=v=>{const f=Math.floor(v),h=v>f?1:0;return '<span class="wst" role="img" aria-label="'+half(v)+' of 5 stars">'+'★'.repeat(f)+(h?'<b>★</b>':'')+'<i>'+'★'.repeat(5-f-h)+'</i></span>'};
+const stars10=s=>{const v=TEN(s),f=Math.floor(v),h=v>f?1:0;return '<span class="wst" role="img" aria-label="'+half(v)+' of 10 stars">'+'★'.repeat(f)+(h?'<b>★</b>':'')+'<i>'+'★'.repeat(10-f-h)+'</i></span>'};
 const thumb=(i,cls)=>'<span class="wpos'+(cls?' '+cls:'')+'">'+art(i)+'</span>';
 // a bar per row, one hue, the figure printed beside each bar (rows are [label, value])
 const bars=(rows,max,fmt)=>'<div class="bars">'+rows.map(([l,v])=>{const f=fmt?fmt(v):String(v);
@@ -920,7 +926,7 @@ function wrapCards(){
   const tiles=[[W.length,W.length===1?'title watched':'titles watched']];
   if(mins)tiles.push([Math.round(mins/60),'hours of movies']);
   tiles.push([nRatings,nRatings===1?'rating':'ratings']);
-  if(crewAvg)tiles.push(['★\u00a0'+crewAvg.toFixed(1),'crew average']);
+  if(crewAvg)tiles.push(['★\u00a0'+avgS(crewAvg),'crew average']);
   add('wc-intro','Since move-in','<h2 class="wtitle">Crew <i>Wrapped</i></h2>'+(W.length?
     '<p class="wt">Everything '+esc(andList(CREW))+' watched, rated and argued about.</p><div class="wtiles">'+tiles.map(([v,l])=>'<div><b>'+esc(v)+'</b><span>'+l+'</span></div>').join('')+'</div>'+
     '<p class="wt">'+plural(movies.length,'movie')+' · '+plural(W.length-movies.length,'show')+(mins&&timed.length<movies.length?' · hours from '+timed.length+' of '+movies.length+' movies so far':'')+'</p>':
@@ -930,12 +936,12 @@ function wrapCards(){
   // you (whoever is signed in on this device)
   const mine=me&&ppl.get(me);
   if(mine&&mine.n){
-    const top=[...mine.rs].sort((a,b)=>b[1]-a[1]||newer(a[0],b[0]))[0],twin=pairs.find(p=>p.a===me||p.b===me),take=takes.find(t=>t.who===me),five=mine.rs.filter(e=>e[1]===5).length;
-    add('wc-you lite','Your Wrapped, '+esc(me),'<div class="wrow">'+thumb(top[0])+'<div><p class="wsm">Your number one</p><h3 class="wh">'+esc(top[0].t)+'</h3>'+stars5(top[1])+'</div></div><ul class="wl">'+
-      '<li>You rated <b>'+plural(mine.n,'title')+'</b> and give <em>★\u00a0'+mine.avg.toFixed(1)+'</em> on average (everyone: ★\u00a0'+allAvg.toFixed(1)+')</li>'+
+    const top=[...mine.rs].sort((a,b)=>b[1]-a[1]||newer(a[0],b[0]))[0],twin=pairs.find(p=>p.a===me||p.b===me),take=takes.find(t=>t.who===me),tens=mine.rs.filter(e=>e[1]===5).length;
+    add('wc-you lite','Your Wrapped, '+esc(me),'<div class="wrow">'+thumb(top[0])+'<div><p class="wsm">Your number one</p><h3 class="wh">'+esc(top[0].t)+'</h3>'+stars10(top[1])+'</div></div><ul class="wl">'+
+      '<li>You rated <b>'+plural(mine.n,'title')+'</b> and give <em>★\u00a0'+avgS(mine.avg)+'</em> on average (everyone: ★\u00a0'+avgS(allAvg)+')</li>'+
       (twin?'<li>Taste twin: <b>'+esc(twin.a===me?twin.b:twin.a)+'</b>, '+twin.m+'% in sync</li>':'')+
-      (five?'<li>Five-star club: <b>'+plural(five,'title')+'</b></li>':'')+
-      (take?'<li>Hot take: <b>'+esc(take.i.t)+'</b>. You gave it ★\u00a0'+half(take.v)+', the others ★\u00a0'+take.m.toFixed(1)+'</li>':'')+'</ul>');
+      (tens?'<li>Perfect 10 club: <b>'+plural(tens,'title')+'</b></li>':'')+
+      (take?'<li>Hot take: <b>'+esc(take.i.t)+'</b>. You gave it ★\u00a0'+one(take.v)+', the others ★\u00a0'+avgS(take.m)+'</li>':'')+'</ul>');
   }else if(me)add('wc-you lite','Your Wrapped, '+esc(me),'<h3 class="wh">Nothing rated yet</h3><p class="wt">Tap a watched title and give it stars to get your own card here.</p>',true);
 
   // the crowd favourite (and the biggest letdown)
@@ -943,15 +949,15 @@ function wrapCards(){
     const fav=[...rated].sort((a,b)=>avg(b)-avg(a)||nRated(b)-nRated(a)||newer(a,b))[0],flop=[...rated].sort((a,b)=>avg(a)-avg(b)||nRated(b)-nRated(a)||newer(a,b))[0];
     const tied=rated.filter(i=>i!==fav&&avg(i)===avg(fav)).length;
     add('wc-fav','Crowd favorite',(fav.p&&fav.p!=='-'?'<img class="wbg" src="'+esc(fav.p)+'" alt="" referrerpolicy="no-referrer">':'')+
-      '<div class="wrow">'+thumb(fav,'big')+'<div><h3 class="wh">'+esc(fav.t)+'</h3><p class="wn">★\u00a0'+avg(fav).toFixed(1)+'</p><p class="wt">from '+plural(nRated(fav),'rating')+(fav.y?' · '+esc(fav.y):'')+(tied?'. Tied with '+plural(tied,'other')+' at the top.':'')+'</p></div></div>'+
-      (flop!==fav&&avg(flop)<=3?'<p class="wt wfoot">Biggest letdown: <b>'+esc(flop.t)+'</b> at ★\u00a0'+avg(flop).toFixed(1)+'</p>':''));
+      '<div class="wrow">'+thumb(fav,'big')+'<div><h3 class="wh">'+esc(fav.t)+'</h3><p class="wn">★\u00a0'+avgS(avg(fav))+'</p><p class="wt">from '+plural(nRated(fav),'rating')+(fav.y?' · '+esc(fav.y):'')+(tied?'. Tied with '+plural(tied,'other')+' at the top.':'')+'</p></div></div>'+
+      (flop!==fav&&avg(flop)<=3?'<p class="wt wfoot">Biggest letdown: <b>'+esc(flop.t)+'</b> at ★\u00a0'+avgS(avg(flop))+'</p>':''));
   }
   // the critics: who gives the fewest stars
   if(critics.length>=2){
     const h=critics[0],s=critics[critics.length-1],softs=critics.filter(p=>s.avg-p.avg<.05);
-    add('wc-critic lite','The critics',(evenCritics?'<h3 class="wh">Perfectly balanced</h3><p class="wt">Everyone gives about <em>★\u00a0'+h.avg.toFixed(1)+'</em> on average.</p>':
-      '<p class="wsm">Harshest critic'+(harsh.length>1?'s':'')+'</p><p class="wn">'+esc(andList(harsh.map(p=>p.name)))+'</p><p class="wt">'+(harsh.length>1?'give':'gives')+' <em>★\u00a0'+h.avg.toFixed(1)+'</em> on average. <b>'+esc(andList(softs.map(p=>p.name)))+'</b> '+(softs.length>1?'are the soft touches':'is the soft touch')+' at ★\u00a0'+s.avg.toFixed(1)+'.</p>')+
-      bars(critics.map(p=>[p.name,p.avg]),5,v=>'★\u00a0'+v.toFixed(1)));
+    add('wc-critic lite','The critics',(evenCritics?'<h3 class="wh">Perfectly balanced</h3><p class="wt">Everyone gives about <em>★\u00a0'+avgS(h.avg)+'</em> on average.</p>':
+      '<p class="wsm">Harshest critic'+(harsh.length>1?'s':'')+'</p><p class="wn">'+esc(andList(harsh.map(p=>p.name)))+'</p><p class="wt">'+(harsh.length>1?'give':'gives')+' <em>★\u00a0'+avgS(h.avg)+'</em> on average. <b>'+esc(andList(softs.map(p=>p.name)))+'</b> '+(softs.length>1?'are the soft touches':'is the soft touch')+' at ★\u00a0'+avgS(s.avg)+'.</p>')+
+      bars(critics.map(p=>[p.name,TEN(p.avg)]),10,v=>'★\u00a0'+v.toFixed(1)));
   }
   // taste match
   if(pairs.length){
@@ -963,14 +969,14 @@ function wrapCards(){
   const fights=rated.map(i=>{const v=ratingsOf(i).map(e=>e[1]);return{i,gap:Math.max(...v)-Math.min(...v)}}).sort((a,b)=>b.gap-a.gap||nRated(b.i)-nRated(a.i)||newer(a.i,b.i));
   if(fights.length&&fights[0].gap>=2){
     const f=fights[0];
-    add('wc-fight','Most controversial','<div class="wrow">'+thumb(f.i)+'<div><h3 class="wh">'+esc(f.i.t)+'</h3><div class="wvs">'+ratingsOf(f.i).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([w,v])=>'<div><span>'+esc(w)+'</span>'+stars5(v)+'</div>').join('')+'</div></div></div>'+
-      '<p class="wt wfoot"><b>'+half(f.gap)+' stars apart.</b> Somebody\'s wrong.</p>');
+    add('wc-fight','Most controversial','<div class="wrow">'+thumb(f.i)+'<div><h3 class="wh">'+esc(f.i.t)+'</h3><div class="wvs">'+ratingsOf(f.i).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([w,v])=>'<div><span>'+esc(w)+'</span>'+stars10(v)+'</div>').join('')+'</div></div></div>'+
+      '<p class="wt wfoot"><b>'+one(f.gap)+' stars apart.</b> Somebody\'s wrong.</p>');
   }else if(fights.length){
     const same=rated.filter(i=>{const v=ratingsOf(i).map(e=>e[1]);return v.length>=Math.min(3,raters.length)&&Math.max(...v)===Math.min(...v)});
-    add('wc-fight','The crew agrees','<h3 class="wh">No real fights</h3><p class="wt">You never disagree by more than one star.'+(same.length?' Total agreement on <b>'+plural(same.length,'title')+'</b>.':'')+'</p>');
+    add('wc-fight','The crew agrees','<h3 class="wh">No real fights</h3><p class="wt">'+(fights[0].gap?'Your biggest split is only '+one(fights[0].gap)+(TEN(fights[0].gap)<=1?' star.':' stars.'):'You give the same stars every time.')+(same.length?' Total agreement on <b>'+plural(same.length,'title')+'</b>.':'')+'</p>');
   }
   // hot takes
-  if(takes.length)add('wc-takes','Hot takes','<ul class="wtk">'+takes.slice(0,3).map(t=>'<li>'+thumb(t.i,'sm')+'<p class="wt"><b>'+esc(t.who)+'</b> gave <b>'+esc(t.i.t)+'</b> <em>★\u00a0'+half(t.v)+'</em>. Everyone else: ★\u00a0'+t.m.toFixed(1)+'.</p></li>').join('')+'</ul>');
+  if(takes.length)add('wc-takes','Hot takes','<ul class="wtk">'+takes.slice(0,3).map(t=>'<li>'+thumb(t.i,'sm')+'<p class="wt"><b>'+esc(t.who)+'</b> gave <b>'+esc(t.i.t)+'</b> <em>★\u00a0'+one(t.v)+'</em>. Everyone else: ★\u00a0'+avgS(t.m)+'.</p></li>').join('')+'</ul>');
   // screen time (movie runtimes from TMDB)
   if(timed.length>=3){
     const long=timed.reduce((a,b)=>b.rt>a.rt?b:a),short=timed.reduce((a,b)=>b.rt<a.rt?b:a);
@@ -1022,7 +1028,7 @@ function wrapCards(){
     if(critics.length>=2&&!evenCritics)facts.push(['Harshest',andList(harsh.map(p=>p.name))]);
     const fanned=top5.filter(i=>i.p&&i.p!=='-'),mid=(fanned.length-1)/2;
     add('wc-sum','Crew Wrapped · the poster',(fanned.length?'<div class="wfan">'+fanned.map((i,n)=>'<span style="--o:'+(n-mid)+';z-index:'+Math.round(10-Math.abs(n-mid)*2)+'">'+art(i)+'</span>').join('')+'</div>':'')+
-      '<div class="wsum"><div><p class="wsm">Top titles</p><ol>'+top5.map(i=>'<li title="'+esc(i.t)+'"><b>'+esc(i.t)+(i.y&&top5.some(x=>x!==i&&x.t===i.t)?' ('+esc(i.y)+')':'')+'</b><em>★\u00a0'+avg(i).toFixed(1)+'</em></li>').join('')+'</ol></div>'+
+      '<div class="wsum"><div><p class="wsm">Top titles</p><ol>'+top5.map(i=>'<li title="'+esc(i.t)+'"><b>'+esc(i.t)+(i.y&&top5.some(x=>x!==i&&x.t===i.t)?' ('+esc(i.y)+')':'')+'</b><em>★\u00a0'+avgS(avg(i))+'</em></li>').join('')+'</ol></div>'+
       '<div><p class="wsm">By the numbers</p><dl>'+facts.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></div></div>');
   }
   return cards;
@@ -1152,11 +1158,11 @@ async function flush(){
 function rateRows(i){
   const names=[...new Set([...CREW,...Object.keys(i.r||{}),me])];
   return names.map(c=>{
-    const mine=c===me,v=(i.r||{})[c]||0;
+    const mine=c===me,v=(i.r||{})[c]||0,d=TEN(v);
     return '<div class="rp"><span>'+esc(c)+(mine?' <small>(you)</small>':'')+'</span>'+(mine?
-      '<div class="stars mine" id="eMine" role="slider" tabindex="0" aria-label="Your rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+v+'" aria-valuetext="'+rateText(v)+'">':
-      '<div class="stars" role="img" aria-label="'+esc(c)+': '+rateText(v)+'">')+cells(v)+'</div><b class="rv">'+(v?half(v):'')+'</b></div>';
-  }).join('')+(me?'<p class="rhint">Tap the left side of a star for half a star.</p>':'');
+      '<div class="stars mine" id="eMine" role="slider" tabindex="0" aria-label="Your rating, out of 10" aria-valuemin="0" aria-valuemax="10" aria-valuenow="'+d+'" aria-valuetext="'+rateText(v)+'">':
+      '<div class="stars" role="img" aria-label="'+esc(c)+': '+rateText(v)+'">')+cells(d)+'</div><b class="rv">'+(d?half(d):'')+'</b></div>';
+  }).join('')+(me?'<p class="rhint">Tap a star or slide along them. The left side of a star gives half a star.</p>':'');
 }
 
 function openSheet(id){
@@ -1185,22 +1191,33 @@ function openSheet(id){
   const bg=sh.querySelector('.shbg');if(bg)bg.onerror=()=>bg.remove();
   const d=$('#eD');if(d)d.onchange=e=>queuePatch(id,{d:e.target.value});
   sh.querySelector('#eK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sh.querySelectorAll('#eK button').forEach(x=>x.setAttribute('aria-pressed',x===b));queuePatch(id,{k:b.dataset.k})};
-  const sl=$('#eMine');let myV=(i.r||{})[me]||0;
+  const sl=$('#eMine');let myV=TEN((i.r||{})[me]||0); // out of 10 here; saved as half that
   if(sl){
-    // where the pointer is, in half stars: the left half of a star is half a star
-    const at=e=>{const r=sl.getBoundingClientRect();return Math.min(5,Math.max(.5,Math.ceil((e.clientX-r.left)/(r.width/10))/2))};
+    // where the pointer is, in half stars out of 10: the left half of a star is half a star
+    const at=e=>{const r=sl.getBoundingClientRect();return Math.min(10,Math.max(.5,Math.ceil((e.clientX-r.left)/(r.width/20))/2))};
     const hover=v=>sl.querySelectorAll('.sc').forEach((c,k)=>c.classList.toggle('hv',k===Math.ceil(v)-1));
-    const set=(v,now)=>{ // a tap saves straight away; arrow keys wait until they stop
-      myV=v;paint(sl,v);sl.setAttribute('aria-valuenow',v);sl.setAttribute('aria-valuetext',rateText(v));sl.nextElementSibling.textContent=v?half(v):'';
-      queuePatch(id,{rate:v});if(now)flush();
-    };
-    sl.onclick=e=>{const v=at(e);sl.classList.remove('prev');set(v===myV?0:v,true)}; // your own rating again takes it away
     const label=v=>{sl.nextElementSibling.textContent=v?half(v):''};
-    sl.onpointermove=e=>{if(e.pointerType!=='mouse')return;const v=at(e);paint(sl,v);hover(v);label(v);sl.classList.toggle('prev',v!==myV)};
-    sl.onpointerleave=()=>{paint(sl,myV);hover(0);label(myV);sl.classList.remove('prev')};
+    const show=v=>{paint(sl,v);hover(v);label(v);sl.classList.toggle('prev',v!==myV)}; // where it would land, not saved yet
+    const back=()=>{paint(sl,myV);hover(0);label(myV);sl.classList.remove('prev')};
+    const set=(v,now)=>{ // a tap or a slide saves straight away; arrow keys wait until they stop
+      myV=v;back();sl.setAttribute('aria-valuenow',v);sl.setAttribute('aria-valuetext',rateText(v/2));
+      queuePatch(id,{rate:v/2});if(now)flush();
+    };
+    // press, slide along the stars (a finger too: the stars only let the page scroll up and down) and let go.
+    // A tap on your own rating takes it away.
+    let press=null;
+    sl.onpointerdown=e=>{if(e.button)return;press={id:e.pointerId,v:at(e),moved:false};try{sl.setPointerCapture(e.pointerId)}catch(_){}show(press.v)};
+    sl.onpointermove=e=>{
+      const v=at(e);
+      if(press&&e.pointerId===press.id){if(v!==press.v){press.v=v;press.moved=true}show(v)}
+      else if(!press&&e.pointerType==='mouse')show(v);
+    };
+    sl.onpointerup=e=>{if(!press||e.pointerId!==press.id)return;const p=press,v=at(e);press=null;set(!p.moved&&v===myV?0:v,true)};
+    sl.onpointercancel=()=>{press=null;back()}; // the page scrolled instead
+    sl.onpointerleave=()=>{if(!press)back()};
     sl.onkeydown=e=>{
-      const k=e.key,v=k==='ArrowRight'||k==='ArrowUp'?Math.min(5,myV+.5):k==='ArrowLeft'||k==='ArrowDown'?Math.max(0,myV-.5):
-        k==='Home'?.5:k==='End'?5:k==='Delete'||k==='Backspace'||k==='0'?0:/^[1-5]$/.test(k)?+k:null;
+      const k=e.key,v=k==='ArrowRight'||k==='ArrowUp'?Math.min(10,myV+.5):k==='ArrowLeft'||k==='ArrowDown'?Math.max(0,myV-.5):
+        k==='Home'?.5:k==='End'?10:k==='Delete'||k==='Backspace'?0:/^[0-9]$/.test(k)?+k||10:null; // 0 is 10, like the key row
       if(v===null)return;e.preventDefault();if(v!==myV)set(v,false);
     };
   }
@@ -1326,7 +1343,7 @@ function drawPicks(){
         '<span class="pwt">'+esc(p.t)+'</span><span class="pwm">'+[esc(p.y),kindOf(p)].filter(Boolean).join(' · ')+'</span>'+(like?'<span class="pkw">Like <b>'+esc(like.t)+'</b></span>':'')+
         '<button class="go" type="button" data-pkadd="'+esc(p.tm)+'" aria-label="Add '+esc(p.t)+' to Up next">+ Up next</button></li>';
     }).join('')+'</ol>':
-    '<p class="status">'+esc(pk.msg||(!pk.list?'':pk.favs?'Nothing new to suggest right now. Rate more favorites for more picks.':'Rate a few titles you\'ve watched 3½ stars or more, and ones like them show up here.'))+'</p>';
+    '<p class="status">'+esc(pk.msg||(!pk.list?'':pk.favs?'Nothing new to suggest right now. Rate more favorites for more picks.':'Rate a few titles you\'ve watched 7 stars or more, and ones like them show up here.'))+'</p>';
   const h='<div class="pkh"><h2 id="pkH" tabindex="-1">More like this</h2><p>Picked from the crew\'s top-rated titles</p></div>'+body;
   pkEl.hidden=false;
   if(h===pk.html)return; // unchanged: keep the row where it was scrolled to
@@ -1342,7 +1359,7 @@ function openPick(p){
   sh.innerHTML=(p.p?'<img class="shbg" src="'+esc(p.p)+'" alt="" aria-hidden="true" referrerpolicy="no-referrer">':'')+
   '<div class="sh-h"><h2>More like this</h2><button class="btn" type="button" data-close>Close</button></div>'+
   '<div class="shg"><div class="shp">'+poster(p)+'<div class="pkhead"><h3 class="pkt">'+esc(p.t)+'</h3><p class="pkm">'+meta+'</p></div><div class="shx" id="eX" aria-live="polite"></div></div><div class="shf">'+
-  (ls.length?'<p class="pkwhy">Picked because the crew loved '+andList(ls.map(i=>'<b>'+esc(i.t)+'</b>'+(nRated(i)?' <span>★ '+avg(i).toFixed(1)+'</span>':'')))+'.</p>':'')+
+  (ls.length?'<p class="pkwhy">Picked because the crew loved '+andList(ls.map(i=>'<b>'+esc(i.t)+'</b>'+(nRated(i)?' <span>★ '+avgS(avg(i))+'</span>':'')))+'.</p>':'')+
   (p.o?'<p class="blurb">'+esc(p.o)+'</p>':'')+
   '<div class="shc" id="eC"></div>'+
   '<div class="acts"><button class="btn" type="button" data-pkadd="'+esc(p.tm)+'">Add to Up next</button><button class="ghost" type="button" data-pkseen="'+esc(p.tm)+'">Seen it: add to Watched</button></div></div></div>';

@@ -7,12 +7,12 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - Sign in by picking your name. Password: `1234`
 - Devices are remembered by IP address (plus a browser cookie), so friends don't have to keep signing in
 - Add, edit, move and remove titles on both lists; changes show up for everyone within ~5 seconds
-- Per-person star ratings (in half stars) with an average, notes, watched dates, "added by"
+- Per-person ratings out of 10 stars (in half stars) with an average, notes, watched dates, "added by"
 - A poster reel in the header: drag or swipe it, tap a poster to bring it forward, switch between Top rated, Recent and Up next, or hit "Spin for tonight" to land on a random Up next pick
 - Crew Wrapped: a Wrapped tab with the crew's stats as cards (crowd favorite, harshest critic, taste match, most controversial, hot takes, decades, movie night, and with smart search on, top genres and hours watched), which also plays as a full-screen story
 - Blurbs: with smart search on, the laptop looks up a few lines on what each title is about (TMDB's overview). They show in the details window, and Up next tickets show the first two lines to help pick what to watch
 - Trailers and where to watch: with smart search on, a title's details show its trailer (it plays over the page, from YouTube), the US services streaming it, free or to rent or buy (from TMDB, data by JustWatch), and its main actors
-- More like this: with smart search on, the Up next tab suggests titles like the crew's favorites (watched, rated 3½ stars or more) that aren't on the list yet, from TMDB's recommendations. Tap one for its blurb, trailer and cast, then add it to Up next (or to Watched, to rate it)
+- More like this: with smart search on, the Up next tab suggests titles like the crew's favorites (watched, rated 7 of 10 stars or more) that aren't on the list yet, from TMDB's recommendations. Tap one for its blurb, trailer and cast, then add it to Up next (or to Watched, to rate it)
 - Tickets or a poster wall; on a computer the page uses the full width (2–3 columns of tickets, a centred details dialog with a big poster)
 - Data stored in `%LOCALAPPDATA%\DormMovieLog\data.json` (previous save kept as `data.json.bak`)
 
@@ -65,7 +65,7 @@ Every JSON answer carries an `X-Page-Version` header (a hash of the page built i
 | POST | `/api/logout` | forgets this device |
 | GET | `/api/items?since=rev` | list (or `{same:true}` if unchanged) |
 | POST | `/api/items` | add `{t, y, k, l}` (title, year, movie/show, watched/next) |
-| PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (0.5–5 in half stars, 0 clears) for the signed-in user |
+| PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (0.25–5 in quarters, shown as half a star to 10 stars; 0 clears) for the signed-in user |
 | DELETE | `/api/items/{id}` | remove |
 | GET | `/api/items/{id}/extras` | trailer (YouTube id), US streaming services and main actors for one title, from TMDB: `{ready, region, x:{trailer, tname, link, stream, free, rent, cast}}` (`ready:false` until a key is set; answers kept 12 hours) |
 | GET | `/api/extras?tm=movie/949` | the same for a title that isn't on the list (a pick in More like this) |
