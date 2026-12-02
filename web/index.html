@@ -4,7 +4,8 @@
    IDEA: a 3D movie palace: velvet curtains, sweeping spotlights, a floating marquee and a spinning reel of posters
    PICTURE: the marquee hangs in 3D under a curtain valance, the crew's posters stand on a turntable beside it
             (drag it, tap a poster, or spin it to pick tonight's movie), and every title is a cream paper ticket
-            that flips into place and tilts under the pointer, or a poster on the wall
+            that flips into place and tilts under the pointer, or a poster on the wall. The Wrapped tab deals out the
+            crew's stats as bold cards (velvet, popcorn, ticket paper, film strip), and plays them as a story
    COLOUR and TYPE: near-black theatre, velvet red, popcorn gold, cream ticket paper; Bebas Neue + Inter
    LAYOUT: phones: marquee, reel, tabs, add bar, one column of tickets. Computers (900px+): a 1320px page with
            tickets in 2-3 columns or a poster wall, and a centred details dialog; 1180px+: marquee beside the reel */
@@ -69,7 +70,7 @@ h1 i{font-style:normal;color:var(--red);text-shadow:0 0 12px rgba(255,40,80,.9),
 .ring{position:absolute;left:50%;top:calc(var(--w)*.12);width:var(--w);height:calc(var(--w)*1.5);margin-left:calc(var(--w)/-2);transform-style:preserve-3d}
 .rc{position:absolute;inset:0;padding:0;border:0;border-radius:9px;overflow:hidden;cursor:pointer;background:#1a0b0f;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(calc(var(--i)*var(--step))) translateZ(var(--r)) scale(var(--s,1));box-shadow:0 0 0 1px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.65);-webkit-box-reflect:below 6px linear-gradient(transparent 64%,rgba(255,255,255,.18));transition:transform .55s var(--ease),box-shadow .4s}
 .rc img,.rc .pos{width:100%;height:100%;object-fit:cover;display:block;border:0;border-radius:0;-webkit-user-drag:none}
-.rc .pos.none,.pwb .pos.none{display:grid;place-content:center;padding:10px;text-align:center;background:linear-gradient(160deg,#6a1022,#1c070c);color:#fff3d6;font:400 clamp(15px,calc(var(--w,140px)*.16),26px)/1.05 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;text-wrap:balance;overflow-wrap:anywhere}
+.rc .pos.none,.pwb .pos.none,.wpos .pos.none,.wfan .pos.none{display:grid;place-content:center;padding:10px;text-align:center;background:linear-gradient(160deg,#6a1022,#1c070c);color:#fff3d6;font:400 clamp(15px,calc(var(--w,140px)*.16),26px)/1.05 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;text-wrap:balance;overflow-wrap:anywhere}
 .rc .sh{position:absolute;inset:0;background:#070204;opacity:0;pointer-events:none}
 .chip{position:absolute;left:6px;bottom:6px;padding:3px 6px 2px;border-radius:5px;background:rgba(10,4,6,.82);color:var(--pop);font:400 15px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.04em}
 .rc.front{--s:1.14;box-shadow:0 0 0 2px var(--pop),0 0 46px rgba(255,201,60,.5),0 22px 44px rgba(0,0,0,.7)}
@@ -96,7 +97,7 @@ h1 i{font-style:normal;color:var(--red);text-shadow:0 0 12px rgba(255,40,80,.9),
 .who b{color:var(--ink)}
 .link{border:0;background:none;color:var(--pink);font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
 .link:hover{color:#ff9db0;text-decoration:underline}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px)}
 .tabs button{min-height:48px;border:0;border-radius:10px;background:none;font-weight:600;cursor:pointer;color:var(--mute);transition:transform .25s var(--ease),box-shadow .25s,background .25s,color .25s}
 .tabs button:hover{color:var(--ink);background:var(--soft)}
 .tabs button[aria-selected=true]{color:#fff;background:linear-gradient(180deg,#ff2e52,#b30d2b);box-shadow:0 4px 0 #5e0616,0 10px 24px rgba(224,23,58,.45);transform:translateY(-2px)}
@@ -241,6 +242,142 @@ textarea{min-height:70px;resize:vertical}
 .sheet a{color:var(--pink);font-weight:600}a.btn{display:inline-flex;align-items:center;color:#fff;text-decoration:none}
 .addr{display:grid;gap:6px;margin:8px 0 12px}.addr b{padding:10px 12px;border:1px dashed rgba(255,201,60,.4);border-radius:10px;background:rgba(255,201,60,.06);color:var(--pop);font-size:15px;overflow-wrap:anywhere;user-select:all}
 .tmdb{display:block;margin-top:6px;font-size:12px}
+
+/* ---- Crew Wrapped: the crew's stats as bold cards on the Wrapped tab, or one at a time as a story ---- */
+.tabs svg{width:15px;height:15px;margin-right:5px;vertical-align:-2px}
+#appView:not(.wrapping) .wrbar,#appView:not(.wrapping) #wrapped,.wrapping #add,.wrapping .tools,.wrapping #list{display:none}
+.wrbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:12px}
+.wrbar p{margin:0;font-size:14px;color:var(--mute)}
+.wrbar .btn{display:inline-flex;align-items:center;gap:8px}
+.wrbar svg{width:17px;height:17px}
+.wr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.wc{--z:1;--bf:var(--pop);--bk:rgba(255,201,60,.16);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:250px;padding:22px 22px 24px;border-radius:20px;color:var(--ink);background:linear-gradient(160deg,#3a0d18,#150609);border:1px solid rgba(255,201,60,.18);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.wc>*{margin:0}
+.wr .wc:not(.wc-intro){transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s var(--ease)}
+.wr .wc.tilting{transition:transform .08s linear}
+.wc.enter{animation:wcIn .8s var(--ease) backwards;animation-delay:var(--d,0ms)}
+@keyframes wcIn{from{opacity:0;transform:perspective(1200px) translateY(42px) rotateX(-28deg) scale(.95)}}
+.wk{font:400 calc(17px*var(--z))/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.2em;color:var(--pop)}
+.wn{font:400 calc(58px*var(--z))/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;color:#fff6df;overflow-wrap:anywhere}
+.wh{font:400 calc(31px*var(--z))/1.02 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;color:#fff6df;text-wrap:balance;overflow-wrap:anywhere}
+.wt{font-size:calc(15px*var(--z));line-height:1.45;color:#ecdfe2}
+.wt b,.wl b{color:#fff;font-weight:700}
+.wt em,.wl em{font-style:normal;font-weight:700;color:var(--pop)}
+.wsm{font-size:calc(12px*var(--z));font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,240,230,.66)}
+.wc>.wfoot{margin-top:auto;padding-top:4px}
+.wc>.btn{align-self:flex-start;padding-top:0}
+.wtitle{font:400 calc(clamp(54px,7vw,88px)*var(--z))/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;color:#fff6df;text-shadow:0 1px 0 #f4c75a,0 2px 0 #e4ad35,0 3px 0 #cf941f,0 4px 0 #b47a12,0 5px 0 #946009,0 10px 16px rgba(0,0,0,.7),0 0 34px rgba(255,201,60,.35)}
+.wtitle i{font-style:normal;color:var(--pop);text-shadow:0 2px 0 #b47a12,0 4px 0 #744a05,0 10px 16px rgba(0,0,0,.7),0 0 30px rgba(255,201,60,.55)}
+.wtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:8px 0 2px}
+.wtiles div{padding:12px 6px 10px;text-align:center;border-radius:12px;background:rgba(10,3,5,.55);border:1px solid rgba(255,201,60,.25);box-shadow:0 5px 0 rgba(0,0,0,.45)}
+.wtiles b{display:block;font:400 calc(40px*var(--z))/1 "Bebas Neue",Impact,sans-serif;color:var(--pop);text-shadow:0 0 14px rgba(255,201,60,.45)}
+.wtiles span{font-size:calc(11.5px*var(--z));letter-spacing:.07em;text-transform:uppercase;color:#e3d3d7}
+/* light cards: cream ticket paper or popcorn gold, with dark ink */
+.lite{--bf:#b30d2b;--bk:rgba(42,20,8,.13);color:var(--pi);border-color:rgba(42,20,8,.15)}
+.lite .wk{color:#9c0b25}
+.lite .wn,.lite .wh{color:#2a1408}
+.lite .wt,.lite .wl{color:#4a2c18}
+.lite .wt b,.lite .wl b{color:#2a1408}
+.lite .wt em,.lite .wl em{color:#a80c28}
+.lite .wsm{color:rgba(42,20,8,.62)}
+/* bars: one hue per card, rounded at the value end, the figure printed beside every bar */
+.bars{display:grid;gap:7px;margin-top:6px}
+.br{display:grid;grid-template-columns:minmax(0,8em) minmax(40px,1fr) auto;align-items:center;gap:10px;font-size:calc(13.5px*var(--z));line-height:1.25}
+.bl{overflow-wrap:anywhere}
+.bt{height:calc(10px*var(--z));border-radius:0 4px 4px 0;background:var(--bk)}
+.bt i{display:block;height:100%;width:calc(var(--v)*100%);border-radius:0 4px 4px 0;background:var(--bf);transform-origin:0 50%}
+.bv{min-width:2.4em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.wc.enter .bt i{animation:barIn 1s var(--ease) backwards;animation-delay:calc(var(--d,0ms) + 300ms)}
+@keyframes barIn{from{transform:scaleX(0)}}
+.wrow{display:flex;align-items:center;gap:calc(16px*var(--z))}
+.wrow>div{min-width:0;display:grid;gap:5px}
+.wrow>div>*{margin:0}
+.wpos{--w:calc(84px*var(--z));flex:none;display:block;width:var(--w);aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:#1a0b0f;box-shadow:0 12px 26px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.14);transform:rotate(-3deg)}
+.wpos.big{--w:calc(116px*var(--z))}
+.wpos.sm{--w:calc(46px*var(--z));border-radius:5px;transform:none}
+.wpos .pos,.wfan .pos{width:100%;height:100%;border:0;border-radius:0;object-fit:cover}
+.wpos.sm .pos.none{padding:2px;font-size:9px}
+.wst{color:var(--pop);font-size:calc(19px*var(--z));letter-spacing:.08em;white-space:nowrap}
+.wst i{font-style:normal;color:rgba(255,255,255,.2)}
+.lite .wst{color:#b30d2b}.lite .wst i{color:rgba(42,20,8,.18)}
+.wvs{display:grid;gap:3px}
+.wvs div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;font-size:calc(14.5px*var(--z))}
+.wl{list-style:none;padding:0;display:grid;gap:7px;font-size:calc(14.5px*var(--z));line-height:1.4;color:#ecdfe2}
+.wl li{position:relative;padding-left:18px}
+.wl li::before{content:"★";position:absolute;left:0;top:.08em;font-size:.85em;color:var(--bf)}
+.wtk{list-style:none;padding:0;display:grid;gap:12px}
+.wtk li{display:flex;align-items:center;gap:12px}
+.wtk .wt{margin:0}
+.wq{display:flex;padding-left:10px}
+.wq .wpos{margin-left:-10px;box-shadow:0 0 0 2px #170a0e,0 8px 16px rgba(0,0,0,.5)}
+.wbg{position:absolute;inset:-15%;z-index:-1;width:130%;height:130%;object-fit:cover;filter:blur(34px) saturate(1.4) brightness(.5);pointer-events:none}
+.wfan{position:relative;height:calc(146px*var(--z));margin:4px 0}
+.wfan span{position:absolute;left:50%;top:4px;width:calc(92px*var(--z));aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:#1a0b0f;box-shadow:0 14px 30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.15);transform:translateX(calc(-50% + var(--o)*56%)) translateY(calc(var(--o)*var(--o)*4px)) rotate(calc(var(--o)*8deg))}
+.wsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 24px}
+.wsum ol{margin:6px 0 0;padding:0;list-style:none;counter-reset:w;display:grid;gap:5px}
+.wsum li{counter-increment:w;display:grid;grid-template-columns:1.3em minmax(0,1fr) auto;align-items:baseline;gap:6px;font-size:calc(14px*var(--z))}
+.wsum li::before{content:counter(w);font:400 calc(20px*var(--z))/1 "Bebas Neue",Impact,sans-serif;color:var(--pop)}
+.wsum li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsum li em{font-style:normal;font-weight:700;font-size:.92em;color:var(--pop)}
+.wsum dl{margin:6px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:calc(14px*var(--z))}
+.wsum dt{color:var(--mute)}
+.wsum dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.wnote{grid-column:1/-1;margin:2px 0 0;text-align:center;font-size:13.5px;color:var(--mute)}
+/* each card its own colour, all from the theatre: velvet, popcorn, ticket paper, film, neon */
+.wc-intro{grid-column:1/-1;min-height:0;padding:26px clamp(20px,3vw,36px) 26px;border-color:rgba(255,201,60,.4);background:radial-gradient(ellipse 70% 90% at 50% 0,rgba(255,190,80,.28),transparent 70%),linear-gradient(rgba(10,2,5,.45),rgba(10,2,5,.74)),repeating-linear-gradient(90deg,#4a0410 0,#8d0c22 14px,#b8142f 22px,#8d0c22 30px,#4a0410 44px)}
+.wc-you{background:linear-gradient(155deg,#ffe28f,#f7b733 52%,#dc8a10)}
+.wc-fav{background:#12070a}
+.wc-critic{background:linear-gradient(180deg,#fbf0dc,#ead3a8)}
+.wc-match,.wc-when{--bf:#fff6df;--bk:rgba(255,255,255,.22);border-color:rgba(255,255,255,.2)}
+.wc-match{background:linear-gradient(150deg,#ff6b86,#d41738 55%,#6e0919)}
+.wc-when{background:linear-gradient(160deg,#c8142f,#5e0616)}
+.wc-match .wk,.wc-when .wk,.wc-match .wt em,.wc-when .wt em{color:#fff1c2}
+.wc-fight{background:linear-gradient(160deg,#1f090e,#0d0507)}
+.wc-fight::before{content:"";position:absolute;z-index:-1;top:-30%;right:-40%;width:72%;height:160%;background:linear-gradient(180deg,#d41738,#7a0a1d);transform:rotate(16deg);opacity:.9}
+.wc-takes{background:linear-gradient(160deg,#4b1361,#1b0725)}
+.wc-time{background:radial-gradient(circle at 85% 8%,rgba(130,160,255,.2),transparent 55%),linear-gradient(160deg,#151b2e,#07080d)}
+.wc-genre{padding-top:40px;padding-bottom:40px;background:#0d0607}
+.wc-genre::before,.wc-genre::after{content:"";position:absolute;left:0;right:0;height:24px;background:repeating-linear-gradient(90deg,transparent 0 9px,#efe2c8 9px 21px,transparent 21px 30px) 0 50%/100% 10px no-repeat,#2a181b}
+.wc-genre::before{top:0}.wc-genre::after{bottom:0}
+.wc-decade{background:linear-gradient(170deg,#f6e6c4,#dfc086)}
+.wc-scout{background:linear-gradient(160deg,#35220a,#130b04);border-color:rgba(255,201,60,.3)}
+.wc-queue{background:linear-gradient(160deg,#261117,#0e0508)}
+.wc-sum{background:linear-gradient(180deg,#240d13,#0c0406);border:1.5px solid rgba(255,201,60,.45)}
+/* the story: one card at a time, full screen on phones, a tall card on computers */
+html.noscroll{overflow:hidden}
+.story{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 12%,rgba(130,14,40,.5),transparent 65%),rgba(6,2,4,.95);animation:fade .3s}
+.sbox{position:relative;flex:none;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#0b0507}
+.sframe{position:absolute;inset:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sframe .wc{--z:1.14;position:absolute;inset:0;min-height:0;justify-content:center;gap:10px;padding:68px clamp(22px,7%,34px) 40px;border:0;border-radius:0;box-shadow:none;overflow-y:auto}
+.sframe .wc.enter{animation:slideIn .55s var(--ease) both}
+@keyframes slideIn{from{opacity:0;transform:scale(.94) translateY(24px)}}
+.sframe .wc>.wfoot{margin-top:14px} /* centred as a whole, not pinned to the bottom */
+.sframe .wc-fav .wrow{flex-direction:column;align-items:flex-start}
+.sframe .wc-fav .wpos.big{--w:calc(150px*var(--z))}
+.sframe .wtitle{font-size:calc(66px*var(--z))}
+.sframe .wtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sframe .wc-genre::before{display:none}
+.sframe .pgonly{display:none}
+.sbars{position:absolute;z-index:2;left:12px;right:12px;top:12px;display:flex;gap:4px;pointer-events:none}
+.sbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.sbars b{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+.sbars .done b{transform:none}
+.sbars .on b{animation:sfill 7s linear forwards}
+@keyframes sfill{to{transform:none}}
+.story.paused .sbars b,.story.held .sbars b,.story.away .sbars b{animation-play-state:paused}
+.stop{position:absolute;z-index:2;top:20px;right:6px;display:flex}
+.stop button,.snav{display:grid;place-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer}
+.stop button:hover{background:rgba(255,255,255,.14)}
+.stop svg{width:22px;height:22px}
+.story.lt .sbars i{background:rgba(42,20,8,.22)}.story.lt .sbars b{background:#2a1408}.story.lt .stop button{color:#2a1408}
+.snav{display:none;flex:none;width:54px;height:54px;border:1px solid rgba(255,201,60,.35);background:rgba(0,0,0,.35);color:var(--pop)}
+.snav svg{width:24px;height:24px}
+.snav:hover{background:rgba(255,201,60,.15)}.snav:disabled{opacity:.3;cursor:default}
+@media(min-width:700px) and (min-height:560px){
+  .sbox{width:min(calc(100vw - 170px),calc(min(90vh,880px)*.5625));height:min(90vh,880px);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 1px rgba(255,201,60,.28);animation:sboxIn .5s var(--ease)}
+  .snav{display:grid}
+}
+@keyframes sboxIn{from{opacity:0;transform:scale(.92) translateY(30px)}}
 [hidden]{display:none!important}
 /* ---- computers: use the width ---- */
 @media(min-width:900px){
@@ -257,6 +394,8 @@ textarea{min-height:70px;resize:vertical}
   .shp .plink{margin-top:6px}
   .shp label:first-child{margin-top:12px}
   .shf>label:first-child{margin-top:4px}
+  .wrbar{grid-area:tools;margin-top:0;justify-content:flex-end}#wrapped{grid-area:list}
+  .wc-sum{grid-column:span 2}
 }
 @keyframes dlgIn{from{opacity:0;transform:translate(-50%,-46%) perspective(900px) rotateX(14deg) scale(.96)}}
 @media(min-width:1180px){
@@ -267,13 +406,13 @@ textarea{min-height:70px;resize:vertical}
   .hgrid:not(.solo) h1{font-size:clamp(50px,4.3vw,64px)}
   .stage{margin:0;max-width:none}
 }
-@media(max-width:430px){.spl{display:none}}
+@media(max-width:430px){.spl{display:none}.tabs button{font-size:15px}.tabs em{margin-left:4px;padding:1px 6px;font-size:12px}.tabs svg{display:none}}
 @media(min-width:900px) and (max-width:1099px){.view span{display:none}}
 @media(max-width:389px){.agl{display:none}}
 @media(max-width:600px){.score .yo{display:none}.add{grid-template-columns:70px auto minmax(0,1fr)}.add .seg button{padding:0 10px}.add .btn{padding:0 12px;font-size:14.5px}.wall{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:20px 12px}.ac{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) auto}#q{grid-column:1/-1}.view span{display:none}.rmodes button{padding:0 10px;font-size:12.5px}.spin{padding:0 13px 0 11px;font-size:13px}.go{padding:0 11px;font-size:13px}.hero{padding-top:50px}.stats{gap:6px}.stats span{font-size:10.5px;letter-spacing:.04em}.main{gap:10px;padding:10px}.score{min-width:58px;margin-right:8px;padding:6px 7px}}
 /* idle page (a minute without input): everything holds still until someone moves */
 body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sign{transform:rotateX(8deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sign{transform:rotateX(8deg)}.sbars .on b{transform:none}}
 </style></head><body>
 <header class="hero">
 <div class="beams" aria-hidden="true"><i></i><i></i></div>
@@ -309,7 +448,7 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 
 <section id="appView" hidden>
 <div class="who"><span>Signed in as <b id="me"></b></span><button class="link" id="logout" type="button">Sign out</button></div>
-<div class="tabs" role="tablist"><button role="tab" data-tab="watched">Watched<em id="cW"></em></button><button role="tab" data-tab="next">Up next<em id="cN"></em></button></div>
+<div class="tabs" role="tablist"><button role="tab" data-tab="watched">Watched<em id="cW"></em></button><button role="tab" data-tab="next">Up next<em id="cN"></em></button><button role="tab" data-tab="wrapped"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.3 6.9 7.2 2.6-7.2 2.6L12 20.5l-2.3-6.9L2.5 11l7.2-2.6z"/></svg>Wrapped</button></div>
 <form id="add" class="add" autocomplete="off">
 <div class="ac"><input id="aT" placeholder="Add a movie or show" aria-label="Title" maxlength="120" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><ul id="sug" class="sug" role="listbox" aria-label="Suggestions" hidden></ul></div>
 <input id="aY" placeholder="Year" aria-label="Year" inputmode="numeric" maxlength="4">
@@ -317,8 +456,10 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 <button class="btn" id="aGo" type="submit">Add</button>
 </form>
 <div class="tools"><input id="q" type="search" placeholder="Search this list" aria-label="Search"><select id="sort" aria-label="Sort"><option value="added">Order added</option><option value="az">A to Z</option><option value="rating">Top rated</option></select><div class="seg view" id="view" role="group" aria-label="View"><button type="button" data-v="tickets" aria-pressed="true" aria-label="Tickets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Tickets</span></button><button type="button" data-v="posters" aria-pressed="false" aria-label="Posters"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="3.5" y="3" width="7.5" height="10.5" rx="1.6"/><rect x="13" y="3" width="7.5" height="10.5" rx="1.6"/><rect x="3.5" y="15.5" width="7.5" height="5.5" rx="1.6"/><rect x="13" y="15.5" width="7.5" height="5.5" rx="1.6"/></svg><span>Posters</span></button></div></div>
+<div class="wrbar"><p>The crew's stats since move-in. They update by themselves.</p><button class="btn" type="button" id="wplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.5 4.5v15l12-7.5z"/></svg>Play Crew Wrapped</button></div>
 <p id="status" class="status" role="status"></p>
 <ol id="list" class="tix"></ol>
+<div id="wrapped" class="wr"></div>
 <p class="foot">Tap a title to rate it, add notes, fix the year or move it between lists. Everyone's changes show up within a few seconds.<span id="sfoot"></span></p>
 </section>
 <p class="lan" id="lan"></p>
@@ -327,6 +468,7 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 <div id="scrim" class="scrim" hidden></div>
 <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden></section>
 <div id="toast" class="toast" role="status" hidden></div>
+<div id="story" class="story" role="dialog" aria-modal="true" aria-label="Crew Wrapped" hidden></div>
 
 <script>
 {
@@ -335,7 +477,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const VER='__PAGE_VERSION__'; // filled in by the server; see maybeUpdate()
 let CREW=['Jake','Liam','Owen'],me='',S={rev:0,items:[]},SEARCH=false,LOCAL=false,TS=[],newVer='';
-let tab=location.hash==='#up-next'?'next':'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='';
+let tab={'#up-next':'next','#wrapped':'wrapped'}[location.hash]||'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='',story=null;
 const avg=i=>{const v=Object.values(i.r||{}).filter(n=>n>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
 const byId=id=>S.items.find(i=>i.id===id);
 const nRated=i=>Object.values(i.r||{}).filter(n=>n>0).length;
@@ -344,7 +486,7 @@ const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
   return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(avgText(i))+'"><b>'+(n?'★ '+avg(i).toFixed(1):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+mine+'</span>':''):'not yet')+'</small></button>'};
 const setStatus=t=>{$('#status').textContent=t||''};
 const poster=i=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="pos none" aria-hidden="true">'+esc((i.t||'?').replace(/^The /,'').charAt(0))+'</span>';
-const noPoster=e=>{if(e.target.matches('img.pos'))e.target.replaceWith(Object.assign(document.createElement('span'),{className:'pos none',textContent:e.target.dataset.t||''}))};
+const noPoster=e=>{if(e.target.matches('img.wbg'))e.target.remove();if(e.target.matches('img.pos'))e.target.replaceWith(Object.assign(document.createElement('span'),{className:'pos none',textContent:e.target.dataset.t||''}))};
 // a poster big enough to show the title in its place when there's no image (reel and wall)
 const art=(i,lazy)=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" data-t="'+esc(i.t)+'" draggable="false"'+(lazy?' loading="lazy"':'')+' referrerpolicy="no-referrer">':'<span class="pos none">'+esc(i.t)+'</span>';
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
@@ -479,7 +621,7 @@ function stopReel(){clearTimeout(autoT);tw=null;if(raf)cancelAnimationFrame(raf)
 function goTo(k,dur){const step=360/slots.length;let to=-k*step;to+=360*Math.round((rot-to)/360);tweenTo(to,dur||650)} // the short way round
 function stepBy(d){if(spinning||!slots.length)return;const n=slots.length,base=tw?mod(Math.round(-tw.to/(360/n)),n):front;goTo(mod(base+d,n),520)}
 function hold(ms){holdUntil=Date.now()+(ms||9000)} // after someone touches it, wait longer before moving on
-function canAuto(){return !RM&&!idle&&!document.hidden&&!hover&&!drag&&!tw&&!spinning&&!openId&&slots.length&&!reelEl.hidden&&!reelEl.querySelector(':focus-visible')}
+function canAuto(){return !RM&&!idle&&!document.hidden&&!hover&&!drag&&!tw&&!spinning&&!openId&&!story&&slots.length&&!reelEl.hidden&&!reelEl.querySelector(':focus-visible')}
 function reelAuto(){clearTimeout(autoT);if(RM||!slots.length)return;autoT=setTimeout(()=>{if(canAuto())stepBy(1)},Math.max(4200,holdUntil-Date.now()))}
 function openFront(){const i=slots[front];if(i&&me)openSheet(i.id)}
 function spinPick(){ // spin the Up next posters and land on a random one
@@ -568,6 +710,8 @@ function render(){
   renderReel();
   $('#cW').textContent=W.length;$('#cN').textContent=N.length;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  $('#appView').classList.toggle('wrapping',tab==='wrapped');
+  if(tab==='wrapped'){renderWrapped();return}
   const dest=tab==='watched'?'Watched':'Up next';$('#aGo').innerHTML='Add<span class="agl"> to '+dest+'</span>';$('#aGo').setAttribute('aria-label','Add to '+dest);
   const base=tab==='watched'?W:N;
   const num=new Map(base.map((i,n)=>[i.id,n+1]));
@@ -604,17 +748,280 @@ $('#view').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v==
 let listHTML='';
 function setList(h){if(h!==listHTML){$('#list').innerHTML=h;listHTML=h}}
 
+// ----- Crew Wrapped: the crew's stats, worked out here from the list. Genres and runtimes come from TMDB (the
+// laptop looks them up while smart search is on); the rest is the crew's own ratings, dates and adds. Shown as
+// cards on the Wrapped tab, or one at a time as a story ("Play Crew Wrapped"). A card only appears once there's
+// enough data for it to mean something.
+let wrAnim=true,wrKey='';
+const GENRE={'Action & Adventure':['Action','Adventure'],'Sci-Fi & Fantasy':['Sci-Fi','Fantasy'],'War & Politics':['War'],'Science Fiction':['Sci-Fi']}; // TMDB's TV genres folded into the movie ones
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const plural=(n,one,many)=>n+' '+(n===1?one:many||one+'s');
+const newer=(a,b)=>(b.d||'').localeCompare(a.d||'')||(b.at||0)-(a.at||0);
+const ratingsOf=i=>Object.entries(i.r||{}).filter(e=>e[1]>0);
+const andList=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
+const hm=m=>m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
+const stars5=v=>'<span class="wst" role="img" aria-label="'+v+' of 5 stars">'+'★'.repeat(v)+'<i>'+'★'.repeat(5-v)+'</i></span>';
+const thumb=(i,cls)=>'<span class="wpos'+(cls?' '+cls:'')+'">'+art(i)+'</span>';
+// a bar per row, one hue, the figure printed beside each bar (rows are [label, value])
+const bars=(rows,max,fmt)=>'<div class="bars">'+rows.map(([l,v])=>{const f=fmt?fmt(v):String(v);
+  return '<div class="br" title="'+esc(l+': '+f)+'"><span class="bl">'+esc(l)+'</span><span class="bt"><i style="--v:'+(max>0?Math.max(.03,v/max):0).toFixed(3)+'"></i></span><b class="bv">'+esc(f)+'</b></div>'}).join('')+'</div>';
+const ICON=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const I_PAUSE=ICON('<path fill="currentColor" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>'),I_PLAY=ICON('<path fill="currentColor" d="M7.5 4.5v15l12-7.5z"/>');
+const I_CLOSE=ICON('<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>');
+const chev=d=>ICON('<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
+
+function wrapCards(){
+  const W=S.items.filter(i=>i.l==='watched'),N=S.items.filter(i=>i.l==='next'),cards=[];
+  const add=(cls,kick,body,pageOnly)=>cards.push({cls,kick,body,pageOnly:!!pageOnly});
+  // the people: the crew, plus anyone else who signed in and rated or added something
+  const ppl=new Map(),person=n=>{if(!ppl.has(n))ppl.set(n,{name:n,rs:[],adds:0});return ppl.get(n)};
+  CREW.forEach(person);
+  S.items.forEach(i=>{if(i.by)person(i.by).adds++});
+  W.forEach(i=>ratingsOf(i).forEach(([who,v])=>person(who).rs.push([i,v])));
+  const people=[...ppl.values()].filter(p=>p.rs.length||p.adds);
+  people.forEach(p=>{p.n=p.rs.length;p.avg=p.n?sum(p.rs.map(e=>e[1]))/p.n:0});
+  const raters=people.filter(p=>p.n),nRatings=sum(raters.map(p=>p.n)),allAvg=nRatings?sum(raters.map(p=>p.avg*p.n))/nRatings:0;
+  const avgs=W.map(avg).filter(a=>a>0),crewAvg=avgs.length?sum(avgs)/avgs.length:0;
+  const movies=W.filter(i=>i.k!=='show'),timed=movies.filter(i=>i.rt>0),mins=sum(timed.map(i=>i.rt));
+  // taste match: how close two people's stars are on the titles both rated (100% = the same stars every time)
+  const pairs=[];
+  for(let a=0;a<raters.length;a++)for(let b=a+1;b<raters.length;b++){
+    const x=raters[a].name,y=raters[b].name;let n=0,d=0;
+    W.forEach(i=>{const u=(i.r||{})[x],v=(i.r||{})[y];if(u>0&&v>0){n++;d+=Math.abs(u-v)}});
+    if(n>=3)pairs.push({a:x,b:y,n,m:Math.round(100-d/n*25)});
+  }
+  pairs.sort((p,q)=>q.m-p.m||q.n-p.n);
+  // hot takes: each person's rating furthest (1.5+ stars) from everyone else's on the same title
+  const takes=[];
+  raters.forEach(p=>{
+    let best=null;
+    p.rs.forEach(([i,v])=>{
+      const o=ratingsOf(i).filter(e=>e[0]!==p.name).map(e=>e[1]);if(!o.length)return;
+      const m=sum(o)/o.length;
+      if(Math.abs(v-m)>=1.5&&(!best||Math.abs(v-m)>Math.abs(best.v-best.m)))best={who:p.name,i,v,m};
+    });
+    if(best)takes.push(best);
+  });
+  takes.sort((a,b)=>Math.abs(b.v-b.m)-Math.abs(a.v-a.m));
+  const critics=raters.filter(p=>p.n>=3).sort((a,b)=>a.avg-b.avg||b.n-a.n);
+  const evenCritics=critics.length>=2&&critics[critics.length-1].avg-critics[0].avg<.05,harsh=critics.filter(p=>p.avg-critics[0].avg<.05);
+  const rated=W.filter(i=>nRated(i)>=2);
+  const G=new Map();let gN=0;
+  W.forEach(i=>{if(!i.g||i.g==='-')return;gN++;new Set(i.g.split(',').flatMap(g=>GENRE[g]||[g])).forEach(g=>G.set(g,(G.get(g)||0)+1))});
+  const genres=[...G].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const yrs=W.filter(i=>/^\d{4}$/.test(i.y||'')&&+i.y>1880),Dm=new Map();
+  yrs.forEach(i=>{const d=Math.floor(+i.y/10)*10;Dm.set(d,(Dm.get(d)||0)+1)});
+  const decades=[...Dm].sort((a,b)=>a[0]-b[0]),era=[...decades].sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];
+
+  // the intro
+  const tiles=[[W.length,W.length===1?'title watched':'titles watched']];
+  if(mins)tiles.push([Math.round(mins/60),'hours of movies']);
+  tiles.push([nRatings,nRatings===1?'rating':'ratings']);
+  if(crewAvg)tiles.push(['★\u00a0'+crewAvg.toFixed(1),'crew average']);
+  add('wc-intro','Since move-in','<h2 class="wtitle">Crew <i>Wrapped</i></h2>'+(W.length?
+    '<p class="wt">Everything '+esc(andList(CREW))+' watched, rated and argued about.</p><div class="wtiles">'+tiles.map(([v,l])=>'<div><b>'+esc(v)+'</b><span>'+l+'</span></div>').join('')+'</div>'+
+    '<p class="wt">'+plural(movies.length,'movie')+' · '+plural(W.length-movies.length,'show')+(mins&&timed.length<movies.length?' · hours from '+timed.length+' of '+movies.length+' movies so far':'')+'</p>':
+    '<p class="wt">Nothing watched yet. Add what you\'ve seen on the Watched tab and rate it, and this fills in.</p>'));
+  if(!W.length)return cards;
+
+  // you (whoever is signed in on this device)
+  const mine=me&&ppl.get(me);
+  if(mine&&mine.n){
+    const top=[...mine.rs].sort((a,b)=>b[1]-a[1]||newer(a[0],b[0]))[0],twin=pairs.find(p=>p.a===me||p.b===me),take=takes.find(t=>t.who===me),five=mine.rs.filter(e=>e[1]===5).length;
+    add('wc-you lite','Your Wrapped, '+esc(me),'<div class="wrow">'+thumb(top[0])+'<div><p class="wsm">Your number one</p><h3 class="wh">'+esc(top[0].t)+'</h3>'+stars5(top[1])+'</div></div><ul class="wl">'+
+      '<li>You rated <b>'+plural(mine.n,'title')+'</b> and give <em>★\u00a0'+mine.avg.toFixed(1)+'</em> on average (everyone: ★\u00a0'+allAvg.toFixed(1)+')</li>'+
+      (twin?'<li>Taste twin: <b>'+esc(twin.a===me?twin.b:twin.a)+'</b>, '+twin.m+'% in sync</li>':'')+
+      (five?'<li>Five-star club: <b>'+plural(five,'title')+'</b></li>':'')+
+      (take?'<li>Hot take: <b>'+esc(take.i.t)+'</b>. You gave it ★\u00a0'+take.v+', the others ★\u00a0'+take.m.toFixed(1)+'</li>':'')+'</ul>');
+  }else if(me)add('wc-you lite','Your Wrapped, '+esc(me),'<h3 class="wh">Nothing rated yet</h3><p class="wt">Tap a watched title and give it stars to get your own card here.</p>',true);
+
+  // the crowd favourite (and the biggest letdown)
+  if(rated.length){
+    const fav=[...rated].sort((a,b)=>avg(b)-avg(a)||nRated(b)-nRated(a)||newer(a,b))[0],flop=[...rated].sort((a,b)=>avg(a)-avg(b)||nRated(b)-nRated(a)||newer(a,b))[0];
+    const tied=rated.filter(i=>i!==fav&&avg(i)===avg(fav)).length;
+    add('wc-fav','Crowd favorite',(fav.p&&fav.p!=='-'?'<img class="wbg" src="'+esc(fav.p)+'" alt="" referrerpolicy="no-referrer">':'')+
+      '<div class="wrow">'+thumb(fav,'big')+'<div><h3 class="wh">'+esc(fav.t)+'</h3><p class="wn">★\u00a0'+avg(fav).toFixed(1)+'</p><p class="wt">from '+plural(nRated(fav),'rating')+(fav.y?' · '+esc(fav.y):'')+(tied?'. Tied with '+plural(tied,'other')+' at the top.':'')+'</p></div></div>'+
+      (flop!==fav&&avg(flop)<=3?'<p class="wt wfoot">Biggest letdown: <b>'+esc(flop.t)+'</b> at ★\u00a0'+avg(flop).toFixed(1)+'</p>':''));
+  }
+  // the critics: who gives the fewest stars
+  if(critics.length>=2){
+    const h=critics[0],s=critics[critics.length-1],softs=critics.filter(p=>s.avg-p.avg<.05);
+    add('wc-critic lite','The critics',(evenCritics?'<h3 class="wh">Perfectly balanced</h3><p class="wt">Everyone gives about <em>★\u00a0'+h.avg.toFixed(1)+'</em> on average.</p>':
+      '<p class="wsm">Harshest critic'+(harsh.length>1?'s':'')+'</p><p class="wn">'+esc(andList(harsh.map(p=>p.name)))+'</p><p class="wt">'+(harsh.length>1?'give':'gives')+' <em>★\u00a0'+h.avg.toFixed(1)+'</em> on average. <b>'+esc(andList(softs.map(p=>p.name)))+'</b> '+(softs.length>1?'are the soft touches':'is the soft touch')+' at ★\u00a0'+s.avg.toFixed(1)+'.</p>')+
+      bars(critics.map(p=>[p.name,p.avg]),5,v=>'★\u00a0'+v.toFixed(1)));
+  }
+  // taste match
+  if(pairs.length){
+    const t=pairs[0],l=pairs[pairs.length-1];
+    add('wc-match','Taste match','<p class="wn">'+t.m+'%</p><h3 class="wh">'+esc(t.a)+' &amp; '+esc(t.b)+'</h3><p class="wt">in sync across the '+t.n+' titles both of them rated.'+(pairs.length>1?' Least in sync: <b>'+esc(l.a)+' &amp; '+esc(l.b)+'</b>, '+l.m+'%.':'')+'</p>'+
+      (pairs.length>1?bars(pairs.map(p=>[p.a+' & '+p.b,p.m]),100,v=>v+'%'):'')+'<p class="wsm wfoot">100% = the same stars every time</p>');
+  }
+  // the most controversial title (or proof that nobody ever fights)
+  const fights=rated.map(i=>{const v=ratingsOf(i).map(e=>e[1]);return{i,gap:Math.max(...v)-Math.min(...v)}}).sort((a,b)=>b.gap-a.gap||nRated(b.i)-nRated(a.i)||newer(a.i,b.i));
+  if(fights.length&&fights[0].gap>=2){
+    const f=fights[0];
+    add('wc-fight','Most controversial','<div class="wrow">'+thumb(f.i)+'<div><h3 class="wh">'+esc(f.i.t)+'</h3><div class="wvs">'+ratingsOf(f.i).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([w,v])=>'<div><span>'+esc(w)+'</span>'+stars5(v)+'</div>').join('')+'</div></div></div>'+
+      '<p class="wt wfoot"><b>'+f.gap+' stars apart.</b> Somebody\'s wrong.</p>');
+  }else if(fights.length){
+    const same=rated.filter(i=>{const v=ratingsOf(i).map(e=>e[1]);return v.length>=Math.min(3,raters.length)&&Math.max(...v)===Math.min(...v)});
+    add('wc-fight','The crew agrees','<h3 class="wh">No real fights</h3><p class="wt">You never disagree by more than one star.'+(same.length?' Total agreement on <b>'+plural(same.length,'title')+'</b>.':'')+'</p>');
+  }
+  // hot takes
+  if(takes.length)add('wc-takes','Hot takes','<ul class="wtk">'+takes.slice(0,3).map(t=>'<li>'+thumb(t.i,'sm')+'<p class="wt"><b>'+esc(t.who)+'</b> gave <b>'+esc(t.i.t)+'</b> <em>★\u00a0'+t.v+'</em>. Everyone else: ★\u00a0'+t.m.toFixed(1)+'.</p></li>').join('')+'</ul>');
+  // screen time (movie runtimes from TMDB)
+  if(timed.length>=3){
+    const long=timed.reduce((a,b)=>b.rt>a.rt?b:a),short=timed.reduce((a,b)=>b.rt<a.rt?b:a);
+    add('wc-time','Screen time','<p class="wn">'+plural(Math.round(mins/60),'hour')+'</p><p class="wt">of movies'+(mins>=1440?', or <b>'+(mins/1440).toFixed(1)+' days</b> without a break':'')+(timed.length<movies.length?' (from '+timed.length+' of '+movies.length+' movies so far)':'')+'.</p>'+
+      '<ul class="wl"><li>Longest sit: <b>'+esc(long.t)+'</b>, '+hm(long.rt)+'</li><li>Quickest: <b>'+esc(short.t)+'</b>, '+hm(short.rt)+'</li><li>Average movie: '+hm(Math.round(mins/timed.length))+'</li></ul>');
+  }
+  // top genre (genres from TMDB)
+  if(gN>=3&&genres.length)add('wc-genre','Top genre','<p class="wn">'+esc(genres[0][0])+'</p><p class="wt">in <b>'+genres[0][1]+' of '+gN+'</b> titles.'+(genres[1]?' Runner-up: <b>'+esc(genres[1][0])+'</b>.':'')+'</p>'+bars(genres.slice(0,5),genres[0][1]));
+  // the decade the crew lives in
+  if(yrs.length>=3){
+    const old=yrs.reduce((a,b)=>+b.y<+a.y?b:a);
+    add('wc-decade lite','Your era','<p class="wn">The '+era[0]+'s</p><p class="wt"><b>'+era[1]+' of '+yrs.length+'</b> titles. Oldest: <b>'+esc(old.t)+'</b> ('+esc(old.y)+').</p>'+bars(decades.map(([d,n])=>[d+'s',n]),era[1]));
+  }
+  // movie night: the busiest weekday and month, from the watched dates
+  const dated=W.filter(i=>/^\d{4}-\d\d-\d\d$/.test(i.d||''));
+  if(dated.length>=5){
+    const wd=[0,0,0,0,0,0,0],M=new Map();
+    dated.forEach(i=>{wd[new Date(i.d+'T12:00').getDay()]++;const m=i.d.slice(0,7);M.set(m,(M.get(m)||0)+1)});
+    const peak=Math.max(...wd),nights=DAYS.filter((d,n)=>wd[n]===peak),months=[...M].sort((a,b)=>a[0].localeCompare(b[0]));
+    const mmax=Math.max(...months.map(m=>m[1])),busy=months.filter(m=>m[1]===mmax),each=busy.length>1?' each':'';
+    const span=new Set(months.map(m=>m[0].slice(0,4))).size>1,last=months.slice(-6);
+    const month=(m,style)=>new Date(m+'-01T12:00').toLocaleDateString('en-US',span?{month:style,year:'numeric'}:{month:style});
+    const busyText=esc(andList(busy.map(m=>month(m[0],'long'))));
+    add('wc-when','Movie night',(peak>=2&&nights.length<=2? // a clear favourite night (or two), else the busiest month
+      '<p class="wn">'+andList(nights.map(d=>d+'s'))+'</p><p class="wt">are movie night: <b>'+plural(peak,'title')+'</b> watched on '+(nights.length>1?'each':'a '+nights[0])+'. Busiest month'+(busy.length>1?'s':'')+': <b>'+busyText+'</b>, with '+mmax+each+'.</p>':
+      '<p class="wn">'+busyText+'</p><p class="wt">'+(busy.length>1?'were the busiest months':'was the busiest month')+', with '+plural(mmax,'title')+each+'.</p>')+
+      (last.length>=2?bars(last.map(([m,n])=>[month(m,'short'),n]),Math.max(...last.map(e=>e[1]))):''));
+  }
+  // who brings the movies (ties share the credit)
+  const adders=people.filter(p=>p.adds).sort((a,b)=>b.adds-a.adds||a.name.localeCompare(b.name)),most=adders.length?adders[0].adds:0,scouts=adders.filter(p=>p.adds===most);
+  const fanN=Math.max(0,...raters.map(p=>p.n)),fans=raters.filter(p=>p.n===fanN);
+  if(sum(adders.map(p=>p.adds))>=3){
+    add('wc-scout','The crew','<p class="wsm">Brings the movies</p><p class="wn">'+esc(andList(scouts.map(p=>p.name)))+'</p><p class="wt">added <b>'+plural(most,'title')+'</b> to the list'+(scouts.length>1?' each':'')+'.'+
+      (fanN?' Superfan'+(fans.length>1?'s':'')+': <b>'+esc(andList(fans.map(p=>p.name)))+'</b>, with '+plural(fanN,'rating')+(fans.length>1?' each':'')+'.':'')+'</p>'+bars(adders.map(p=>[p.name,p.adds]),most));
+  }
+  // what's still waiting
+  if(N.length){
+    const old=N.reduce((a,b)=>(b.at||0)<(a.at||0)?b:a),days=Math.floor((Date.now()/1000-(old.at||0))/86400);
+    add('wc-queue','Still to watch','<p class="wn">'+N.length+' waiting</p><p class="wt">on Up next.'+(old.at?' <b>'+esc(old.t)+'</b> '+(days<1?'was added today.':'has been waiting '+plural(days,'day')+'.'):'')+'</p>'+
+      '<div class="wq">'+N.slice(0,6).map(i=>thumb(i,'sm')).join('')+'</div>'+(N.length>=2?'<button class="btn wfoot pgonly" type="button" data-wspin>Spin for tonight</button>':''));
+  }
+  // the poster: everything on one card
+  const top5=W.filter(i=>nRated(i)).sort((a,b)=>avg(b)-avg(a)||nRated(b)-nRated(a)||newer(a,b)).slice(0,5);
+  if(top5.length>=3){
+    const facts=[['Watched',W.length],mins?['Hours',Math.round(mins/60)]:['Ratings',nRatings]];
+    if(gN>=3&&genres.length)facts.push(['Top genre',genres[0][0]]);
+    if(yrs.length>=3)facts.push(['Era',era[0]+'s']);
+    if(pairs.length)facts.push(['In sync',pairs[0].a+' & '+pairs[0].b]);
+    if(critics.length>=2&&!evenCritics)facts.push(['Harshest',andList(harsh.map(p=>p.name))]);
+    const fanned=top5.filter(i=>i.p&&i.p!=='-'),mid=(fanned.length-1)/2;
+    add('wc-sum','Crew Wrapped · the poster',(fanned.length?'<div class="wfan">'+fanned.map((i,n)=>'<span style="--o:'+(n-mid)+';z-index:'+Math.round(10-Math.abs(n-mid)*2)+'">'+art(i)+'</span>').join('')+'</div>':'')+
+      '<div class="wsum"><div><p class="wsm">Top titles</p><ol>'+top5.map(i=>'<li title="'+esc(i.t)+'"><b>'+esc(i.t)+(i.y&&top5.some(x=>x!==i&&x.t===i.t)?' ('+esc(i.y)+')':'')+'</b><em>★\u00a0'+avg(i).toFixed(1)+'</em></li>').join('')+'</ol></div>'+
+      '<div><p class="wsm">By the numbers</p><dl>'+facts.map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></div></div>');
+  }
+  return cards;
+}
+// a line under the cards when genres and hours are missing: what it takes to get them
+function wrapNote(){
+  const W=S.items.filter(i=>i.l==='watched');
+  if(W.length<3||W.filter(i=>i.g&&i.g!=='-').length>=3)return '';
+  const t=SEARCH?(W.some(i=>!i.g)?'Looking up genres and runtimes from TMDB. They show up here as they come in.':''):
+    LOCAL?'Want top genres and hours watched? <button type="button" class="link" data-setup>Turn on smart search</button> and this laptop looks them up from TMDB.':
+    'Top genres and hours watched show up once smart search is turned on at Jacob\'s laptop.';
+  return t?'<p class="wnote">'+t+'</p>':'';
+}
+const cardHTML=(c,extra,style)=>'<article class="wc '+c.cls+(extra||'')+'"'+(style?' style="'+style+'"':'')+'><p class="wk">'+c.kick+'</p>'+c.body+'</article>';
+function renderWrapped(){
+  const cs=wrapCards(),note=wrapNote(),key=cs.map(c=>cardHTML(c)).join('')+note;
+  $('#wplay').hidden=cs.filter(c=>!c.pageOnly).length<3;
+  if(!wrAnim&&key===wrKey)return; // nothing new: leave the cards alone
+  wrKey=key;
+  $('#wrapped').innerHTML=wrAnim?cs.map((c,n)=>cardHTML(c,' enter','--d:'+Math.min(n*80,800)+'ms')).join('')+note:key;
+  wrAnim=false;
+}
+$('#wplay').onclick=()=>openStory();
+$('#wrapped').addEventListener('click',e=>{if(e.target.closest('[data-wspin]')){scrollTo({top:0,behavior:RM?'auto':'smooth'});spinPick()}});
+$('#wrapped').addEventListener('error',noPoster,true);
+
+// ----- the story: one card at a time, full screen. It moves on by itself (7 s a card); hold to pause, tap the
+// left third to go back, anywhere else to go on. Arrow keys and Esc work too.
+const storyEl=$('#story');
+function openStory(){
+  const cs=wrapCards().filter(c=>!c.pageOnly);if(cs.length<2||story)return;
+  const from=document.activeElement;
+  story={cs,k:0,paused:false,back:from&&from!==document.body?from:$('#wplay')};
+  storyEl.innerHTML='<button class="snav" type="button" data-sgo="-1" aria-label="Previous card">'+chev('M15 5l-7 7 7 7')+'</button>'+
+    '<div class="sbox"><div class="sbars" aria-hidden="true">'+cs.map(()=>'<i><b></b></i>').join('')+'</div><div class="sframe" id="sframe" aria-live="polite"></div>'+
+    '<div class="stop"><button type="button" id="spause" aria-label="Pause">'+I_PAUSE+'</button><button type="button" data-sclose aria-label="Close">'+I_CLOSE+'</button></div></div>'+
+    '<button class="snav" type="button" data-sgo="1" aria-label="Next card">'+chev('M9 5l7 7-7 7')+'</button>';
+  storyEl.className='story';storyEl.hidden=false;
+  $('.hero').inert=true;$('main').inert=true;document.documentElement.classList.add('noscroll');
+  clearTimeout(autoT);
+  showCard(0);
+  storyEl.querySelector('[data-sclose]').focus();
+}
+function closeStory(){
+  if(!story)return;
+  const back=story.back;story=null;press=null;
+  storyEl.hidden=true;storyEl.innerHTML='';
+  $('.hero').inert=false;$('main').inert=false;document.documentElement.classList.remove('noscroll');
+  if(back&&back.isConnected&&back.focus)back.focus();
+  reelAuto();
+}
+function showCard(k){
+  if(!story)return;
+  if(k>=story.cs.length){closeStory();return} // on past the last card: done
+  story.k=k=Math.max(0,k);
+  const c=story.cs[k],bs=storyEl.querySelectorAll('.sbars i');
+  bs.forEach((b,n)=>{b.className=n<k?'done':n===k?'on':''});
+  const cur=bs[k].firstChild;cur.style.animation='none';void cur.offsetWidth;cur.style.animation=''; // its bar starts from empty
+  storyEl.classList.toggle('lt',c.cls.includes('lite'));
+  $('#sframe').innerHTML=cardHTML(c,' enter');
+  storyEl.querySelector('[data-sgo="-1"]').disabled=k===0;
+  wake(); // someone is watching: the page doesn't fall asleep under the story
+}
+storyEl.addEventListener('animationend',e=>{
+  if(story&&e.animationName==='sfill'&&e.target===storyEl.querySelectorAll('.sbars b')[story.k]&&story.k<story.cs.length-1)showCard(story.k+1);
+});
+let press=null;
+storyEl.addEventListener('pointerdown',e=>{
+  if(!story||e.button||!e.target.closest('.sframe'))return;
+  press={x:e.clientX,y:e.clientY,t:setTimeout(()=>storyEl.classList.add('held'),220)};
+});
+function endPress(e){
+  if(!press)return;
+  const p=press,held=storyEl.classList.contains('held');press=null;clearTimeout(p.t);storyEl.classList.remove('held');
+  if(e.type==='pointercancel'||held||!story||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)return; // a hold or a scroll, not a tap
+  const r=$('#sframe').getBoundingClientRect();
+  showCard(story.k+(e.clientX-r.left<r.width/3?-1:1));
+}
+storyEl.addEventListener('pointerup',endPress);storyEl.addEventListener('pointercancel',endPress);
+storyEl.addEventListener('click',e=>{
+  if(!story)return;
+  if(e.target.closest('[data-sclose]')){closeStory();return}
+  const g=e.target.closest('[data-sgo]');if(g){showCard(story.k+ +g.dataset.sgo);return}
+  if(e.target.closest('#spause')){
+    story.paused=!story.paused;storyEl.classList.toggle('paused',story.paused);
+    const b=$('#spause');b.innerHTML=story.paused?I_PLAY:I_PAUSE;b.setAttribute('aria-label',story.paused?'Play':'Pause');
+  }
+});
+storyEl.addEventListener('error',noPoster,true);
+
 // ----- 3D tilt under the pointer (mouse and trackpad only) -----
 if(!RM&&matchMedia('(hover: hover) and (pointer: fine)').matches){
   let tiltEl=null;
   const untilt=()=>{if(tiltEl){tiltEl.classList.remove('tilting');['--rx','--ry'].forEach(p=>tiltEl.style.removeProperty(p));tiltEl=null}};
   document.addEventListener('pointermove',e=>{
-    const el=e.target.closest('.tkb,.login,.pwb');
+    const el=e.target.closest('.tkb,.login,.pwb,.wr .wc:not(.wc-intro)');
     if(el!==tiltEl)untilt();
     if(!el)return;tiltEl=el;
-    const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,big=el.classList.contains('login'),wall=el.classList.contains('pwb');
-    el.style.setProperty('--ry',((x-.5)*(big?14:wall?18:6)).toFixed(2)+'deg');
-    el.style.setProperty('--rx',((.5-y)*(big?12:wall?14:10)).toFixed(2)+'deg');
+    const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,big=el.classList.contains('login'),wall=el.classList.contains('pwb'),card=el.classList.contains('wc');
+    el.style.setProperty('--ry',((x-.5)*(big?14:wall?18:card?7:6)).toFixed(2)+'deg');
+    el.style.setProperty('--rx',((.5-y)*(big?12:wall?14:card?6:10)).toFixed(2)+'deg');
     el.style.setProperty('--mx',(x*100).toFixed(1)+'%');el.style.setProperty('--my',(y*100).toFixed(1)+'%');
     el.classList.add('tilting');
   },{passive:true});
@@ -695,9 +1102,9 @@ function closeSheet(){if(!openId)return;flush();openId=null;$('#sheet').hidden=t
 
 // ----- login -----
 function showLogin(){
-  me='';$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();
+  me='';closeStory();$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();
   // signed out: don't keep showing the list's posters and counts
-  S={rev:0,items:[]};seen.clear();clearReel();
+  S={rev:0,items:[]};seen.clear();clearReel();wrAnim=true;wrKey='';$('#wrapped').innerHTML='';
   ['#nW','#nN','#nA'].forEach(s=>{const e=$(s);e.textContent='–';delete e.dataset.v});
   $('#pick').innerHTML=[...CREW,'Someone else'].map(n=>'<button type="button" data-name="'+esc(n)+'" aria-pressed="'+(picked===n)+'">'+esc(n)+'</button>').join('');
 }
@@ -725,7 +1132,7 @@ $('#logout').onclick=async()=>{try{await api('POST','/api/logout')}catch(e){}pic
 async function load(){try{apply(await api('GET','/api/items'))}catch(e){}}
 // ----- after the laptop is updated, reload into the new version once nobody's mid-edit -----
 function maybeUpdate(){
-  if(!newVer||openId||Object.keys(pend).length||aT.value||$('#pass').value||$('#otherName').value)return;
+  if(!newVer||openId||story||Object.keys(pend).length||aT.value||$('#pass').value||$('#otherName').value)return;
   if(sessionStorage.getItem('dmlUpdate')===newVer)return; // already tried once: never loop
   sessionStorage.setItem('dmlUpdate',newVer);location.reload();
 }
@@ -747,13 +1154,24 @@ function wake(){
   if(idle){idle=false;document.body.classList.remove('zz');poll();reelAuto()}
 }
 ['pointermove','pointerdown','keydown','wheel','touchstart','scroll'].forEach(t=>addEventListener(t,wake,{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();reelAuto()}});
+document.addEventListener('visibilitychange',()=>{storyEl.classList.toggle('away',document.hidden);if(!document.hidden){wake();reelAuto()}});
 wake();
 
 $('#list').addEventListener('error',noPoster,true);
 $('#scrim').onclick=closeSheet;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;q='';$('#q').value='';history.replaceState(null,'',tab==='next'?'#up-next':'#watched');render()};
+document.addEventListener('keydown',e=>{
+  if(story){ // the story takes the keys while it's open
+    if(e.key==='Escape')closeStory();
+    else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();showCard(story.k+(e.key==='ArrowRight'?1:-1))}
+    return;
+  }
+  if(e.key==='Escape')closeSheet();
+});
+document.querySelector('.tabs').onclick=e=>{
+  const b=e.target.closest('[data-tab]');if(!b)return;
+  wrAnim=b.dataset.tab==='wrapped'&&tab!=='wrapped'; // the cards deal themselves out each time the tab opens
+  tab=b.dataset.tab;q='';$('#q').value='';history.replaceState(null,'',{next:'#up-next',wrapped:'#wrapped'}[tab]||'#watched');render();
+};
 $('#aK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('#aK').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 $('#aY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'')};
 // ----- smart search: suggestions from TMDB while typing a new title -----

@@ -65,5 +65,5 @@ try {
     $failed = $true
     Write-Host "`n$($_.Exception.Message)" -ForegroundColor Red
 }
-if ($ownWindow) { Read-Host "`nPress Enter to close" | Out-Null }
+if ($ownWindow) { try { Read-Host "`nPress Enter to close" | Out-Null } catch {} } # no keyboard (run by a tool): just finish
 if ($failed) { exit 1 }

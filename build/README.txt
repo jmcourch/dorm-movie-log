@@ -37,6 +37,15 @@ The poster reel and Spin for tonight
   and lands on a random pick.
   Prefer posters to tickets? Tap "Posters" next to the sort menu.
 
+Crew Wrapped
+  The Wrapped tab shows the crew's stats since move-in: the crowd favorite,
+  the harshest critic, who agrees most (taste match), the most controversial
+  pick, everyone's hot takes, your era, movie night, and a card just for
+  whoever is signed in. Tap "Play Crew Wrapped" to watch it as a story: it
+  moves on by itself, hold to pause, tap the left side to go back.
+  Top genres and hours watched need smart search turned on (below): the
+  laptop then looks up each title's genres and running time from TMDB.
+
 Posters and smart search
   Posters are looked up automatically (the laptop needs internet for that,
   and everyone's browser needs internet to show them). If one is wrong,
