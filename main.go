@@ -44,16 +44,16 @@ var crew = []string{"Jake", "Liam", "Owen"}
 var port = 8080
 
 type Item struct {
-	ID string         `json:"id"`
-	T  string         `json:"t"`  // title
-	Y  string         `json:"y"`  // year
-	K  string         `json:"k"`  // movie | show
-	L  string         `json:"l"`  // watched | next
-	R  map[string]int `json:"r"`  // ratings by person, 1-5
-	N  string         `json:"n"`  // notes
-	D  string         `json:"d"`  // date watched, YYYY-MM-DD
-	By string         `json:"by"` // who added it
-	At int64          `json:"at"` // when added (unix)
+	ID string             `json:"id"`
+	T  string             `json:"t"`  // title
+	Y  string             `json:"y"`  // year
+	K  string             `json:"k"`  // movie | show
+	L  string             `json:"l"`  // watched | next
+	R  map[string]float64 `json:"r"`  // ratings by person: 0.5 to 5 in half stars (older lists have whole stars)
+	N  string             `json:"n"`  // notes
+	D  string             `json:"d"`  // date watched, YYYY-MM-DD
+	By string             `json:"by"` // who added it
+	At int64              `json:"at"` // when added (unix)
 	// poster image URL; "" = not looked up yet, "-" = none found
 	P string `json:"p,omitempty"`
 	// TMDB id ("movie/949", "tv/1396") when picked from smart search
@@ -115,7 +115,7 @@ func seed() Store {
 	now := time.Now().Unix()
 	for _, x := range list {
 		out.Seq++
-		out.Items = append(out.Items, Item{ID: fmt.Sprintf("m%d", out.Seq), T: x.t, Y: x.y, K: x.k, L: x.l, R: map[string]int{}, At: now})
+		out.Items = append(out.Items, Item{ID: fmt.Sprintf("m%d", out.Seq), T: x.t, Y: x.y, K: x.k, L: x.l, R: map[string]float64{}, At: now})
 	}
 	return out
 }
@@ -165,7 +165,7 @@ func fix() {
 	}
 	for i := range st.Items {
 		if st.Items[i].R == nil {
-			st.Items[i].R = map[string]int{}
+			st.Items[i].R = map[string]float64{}
 		}
 	}
 }
@@ -1109,9 +1109,9 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	in.G, in.RT, in.O = "", 0, ""
 	restore := okRestoreID(in.ID) && findLocked(in.ID) == -1 // undo of a delete keeps its details
 	if restore {
-		ratings := map[string]int{}
+		ratings := map[string]float64{}
 		for who, n := range in.R {
-			if who = clean(who, 24); who != "" && n >= 1 && n <= 5 {
+			if who = clean(who, 24); who != "" && okRating(n) {
 				ratings[who] = n
 			}
 		}
@@ -1125,20 +1125,25 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 		in.ID = fmt.Sprintf("m%d", st.Seq)
 		in.By = user
 		in.At = time.Now().Unix()
-		in.R = map[string]int{}
+		in.R = map[string]float64{}
 		in.D = ""
 		if in.L == "watched" {
 			in.D = today()
 		}
 	}
 	if in.R == nil {
-		in.R = map[string]int{}
+		in.R = map[string]float64{}
 	}
 	st.Items = append(st.Items, in)
 	changedLocked()
 	wakePosters()
 	log.Printf("%s added %q", user, in.T)
 	writeJSON(w, 200, listLocked())
+}
+
+// okRating accepts a rating from half a star to five, in half stars.
+func okRating(n float64) bool {
+	return n >= 0.5 && n <= 5 && n*2 == float64(int(n*2))
 }
 
 func patchItem(w http.ResponseWriter, r *http.Request, user string) {
@@ -1214,8 +1219,8 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		}
 	}
 	if raw, ok := in["rate"]; ok {
-		var n int
-		if json.Unmarshal(raw, &n) == nil && n >= 0 && n <= 5 {
+		var n float64
+		if json.Unmarshal(raw, &n) == nil && (n == 0 || okRating(n)) {
 			if n == 0 {
 				delete(it.R, user)
 			} else {

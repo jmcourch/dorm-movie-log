@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -196,5 +199,57 @@ func TestExtrasHandler(t *testing.T) {
 	st.IPs = map[string]string{}
 	if code, _ := get("1"); code != 401 {
 		t.Errorf("not signed in: got %d", code)
+	}
+}
+
+// Half stars: a list saved with whole stars loads unchanged, a half star is kept, anything that
+// isn't a half or whole star from 0.5 to 5 is ignored, and 0 takes the rating away.
+func TestHalfStarRatings(t *testing.T) {
+	oldSt, oldPath := st, dataPath
+	t.Cleanup(func() { st, dataPath = oldSt, oldPath })
+	dataPath = filepath.Join(t.TempDir(), "data.json")
+	saved := `{"seq":1,"rev":3,"items":[{"id":"m1","t":"Heat","y":"1995","k":"movie","l":"watched","r":{"Jake":4,"Owen":2},"n":"","d":"","by":"Jake","at":1}],"ips":{},"tokens":{}}`
+	if err := os.WriteFile(dataPath, []byte(saved), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	load()
+	if r := st.Items[0].R; r["Jake"] != 4 || r["Owen"] != 2 {
+		t.Fatalf("whole stars from an older list: got %v", r)
+	}
+	rate := func(body string) int {
+		r := httptest.NewRequest("PATCH", "/api/items/m1", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.SetPathValue("id", "m1")
+		w := httptest.NewRecorder()
+		patchItem(w, r, "Liam")
+		return w.Code
+	}
+	for _, c := range []struct {
+		body string
+		want float64
+	}{
+		{`{"rate":3.5}`, 3.5},
+		{`{"rate":0.5}`, 0.5},
+		{`{"rate":5}`, 5},
+		{`{"rate":2.3}`, 5}, // not a half star: ignored
+		{`{"rate":5.5}`, 5}, // more than five
+		{`{"rate":-1}`, 5},  // less than nothing
+		{`{"rate":"4"}`, 5}, // not a number
+		{`{"rate":4.5}`, 4.5},
+	} {
+		if code := rate(c.body); code != 200 || st.Items[0].R["Liam"] != c.want {
+			t.Errorf("%s: got %d, Liam %v; want %v", c.body, code, st.Items[0].R["Liam"], c.want)
+		}
+	}
+	b, _ := os.ReadFile(dataPath)
+	if !strings.Contains(string(b), `"Jake": 4,`) || !strings.Contains(string(b), `"Liam": 4.5`) {
+		t.Errorf("saved list should keep whole stars as whole numbers: %s", b)
+	}
+	if rate(`{"rate":0}`); len(st.Items[0].R) != 2 {
+		t.Errorf("0 should take Liam's rating away: %v", st.Items[0].R)
+	}
+	load() // and it all reads back
+	if r := st.Items[0].R; r["Jake"] != 4 || r["Owen"] != 2 || len(r) != 2 {
+		t.Errorf("after reloading: %v", r)
 	}
 }

@@ -25,8 +25,10 @@ Signing in
   and its cookie was cleared.
 
 Ratings
-  Tap a watched title's rating badge (or the title) and give it 1 to 5
-  stars. The badge shows the crew's average and how many of you rated it.
+  Tap a watched title's rating badge (or the title) and give it half a star
+  to 5 stars: tap the left side of a star for a half (on a computer, the
+  arrow keys work too). Tap your own rating again to take it away. The
+  badge shows the crew's average and how many of you rated it.
   "Top rated" in the sort menu puts the best ones first.
 
 The poster reel and Spin for tonight

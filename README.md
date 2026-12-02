@@ -7,7 +7,7 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - Sign in by picking your name. Password: `1234`
 - Devices are remembered by IP address (plus a browser cookie), so friends don't have to keep signing in
 - Add, edit, move and remove titles on both lists; changes show up for everyone within ~5 seconds
-- Per-person star ratings with an average, notes, watched dates, "added by"
+- Per-person star ratings (in half stars) with an average, notes, watched dates, "added by"
 - A poster reel in the header: drag or swipe it, tap a poster to bring it forward, switch between Top rated, Recent and Up next, or hit "Spin for tonight" to land on a random Up next pick
 - Crew Wrapped: a Wrapped tab with the crew's stats as cards (crowd favorite, harshest critic, taste match, most controversial, hot takes, decades, movie night, and with smart search on, top genres and hours watched), which also plays as a full-screen story
 - Blurbs: with smart search on, the laptop looks up a few lines on what each title is about (TMDB's overview). They show in the details window, and Up next tickets show the first two lines to help pick what to watch
@@ -64,7 +64,7 @@ Every JSON answer carries an `X-Page-Version` header (a hash of the page built i
 | POST | `/api/logout` | forgets this device |
 | GET | `/api/items?since=rev` | list (or `{same:true}` if unchanged) |
 | POST | `/api/items` | add `{t, y, k, l}` (title, year, movie/show, watched/next) |
-| PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (1–5, 0 clears) for the signed-in user |
+| PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (0.5–5 in half stars, 0 clears) for the signed-in user |
 | DELETE | `/api/items/{id}` | remove |
 | GET | `/api/items/{id}/extras` | trailer (YouTube id) and US streaming services for one title, from TMDB: `{ready, region, x:{trailer, tname, link, stream, free, rent}}` (`ready:false` until a key is set; answers kept 12 hours) |
 | GET | `/api/search?q=` | smart search suggestions from TMDB (`ready:false` until a key is set) |

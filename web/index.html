@@ -215,15 +215,21 @@ a.pv:hover{transform:translateY(-3px);box-shadow:0 0 0 1.5px var(--pop),0 8px 16
 .blurb{margin:14px 0 0;padding:2px 0 2px 12px;border-left:2px solid rgba(255,201,60,.5);font-size:15px;line-height:1.6}
 .rates{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .rates h3{margin:0 0 4px;font-size:15px}
-.rp{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
+.rp{display:grid;grid-template-columns:64px auto minmax(0,1fr);align-items:center}
 .rp span{font-weight:600}
 .rp small{color:var(--mute);font-weight:400}
-.stars{display:flex}
-.stars button{width:44px;height:44px;border:0;background:none;cursor:pointer;padding:8px;color:rgba(255,255,255,.16);transition:transform .2s var(--ease),color .2s}
-.stars button.on{color:var(--pop);filter:drop-shadow(0 0 6px rgba(255,201,60,.7))}
-.stars button:not([disabled]):hover{transform:scale(1.25) rotate(-10deg)}
-.stars button[disabled]{cursor:default}
-.stars svg{width:100%;height:100%;display:block}
+.rv{padding-left:6px;font-size:15px;color:var(--pop);font-variant-numeric:tabular-nums}
+.stars{display:flex;border-radius:10px}
+/* a star is two copies: the dim one, and the gold one on top, shown whole or cut in half */
+.sc{position:relative;display:block;width:44px;height:44px;padding:8px;font-style:normal;color:rgba(255,255,255,.16);transition:transform .2s var(--ease)}
+.sc svg{display:block;width:100%;height:100%}
+.sc svg+svg{position:absolute;left:8px;top:8px;width:28px;height:28px;color:var(--pop);filter:drop-shadow(0 0 6px rgba(255,201,60,.7));visibility:hidden;transition:opacity .15s}
+.sc.on svg+svg{visibility:visible}
+.sc.h svg+svg{visibility:visible;clip-path:inset(-12px 50% -12px -12px)}
+.mine{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mine .sc.hv{transform:scale(1.25) rotate(-10deg)}
+.mine.prev .sc svg+svg,.mine.prev+.rv{opacity:.65}
+.sheet .rhint{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .ghost{min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-weight:600;cursor:pointer;transition:background .2s,transform .12s}
 .ghost:hover{background:var(--soft)}.ghost:active{transform:translateY(2px)}
@@ -323,7 +329,9 @@ a.pv:hover{transform:translateY(-3px);box-shadow:0 0 0 1.5px var(--pop),0 8px 16
 .wpos.sm .pos.none{padding:2px;font-size:9px}
 .wst{color:var(--pop);font-size:calc(19px*var(--z));letter-spacing:.08em;white-space:nowrap}
 .wst i{font-style:normal;color:rgba(255,255,255,.2)}
+.wst b{font-weight:inherit;color:transparent;background:linear-gradient(90deg,var(--pop) 46%,rgba(255,255,255,.2) 46%);-webkit-background-clip:text;background-clip:text}
 .lite .wst{color:#b30d2b}.lite .wst i{color:rgba(42,20,8,.18)}
+.lite .wst b{background-image:linear-gradient(90deg,#b30d2b 46%,rgba(42,20,8,.18) 46%)}
 .wvs{display:grid;gap:3px}
 .wvs div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;font-size:calc(14.5px*var(--z))}
 .wl{list-style:none;padding:0;display:grid;gap:7px;font-size:calc(14.5px*var(--z));line-height:1.4;color:#ecdfe2}
@@ -524,9 +532,14 @@ const byId=id=>S.items.find(i=>i.id===id);
 const hasO=i=>i.o&&i.o!=='-'; // a blurb: what it's about, looked up from TMDB by the laptop
 function blurbHTML(i){return hasO(i)?'<p class="blurb">'+esc(i.o)+'</p>':!i.o&&SEARCH?'<p class="status">Looking up what it\'s about…</p>':''}
 const nRated=i=>Object.values(i.r||{}).filter(n=>n>0).length;
+// someone's own rating, in half stars: 3.5 -> "3½"
+const half=v=>v%1?(Math.floor(v)||'')+'½':String(v);
+const rateText=v=>v?half(v)+(v<=1?' star':' stars'):'not rated';
+const cells=v=>[1,2,3,4,5].map(n=>'<i class="sc'+(v>=n?' on':v>=n-.5?' h':'')+'">'+STAR+STAR+'</i>').join('');
+const paint=(el,v)=>el.querySelectorAll('.sc').forEach((c,k)=>{c.classList.toggle('on',v>=k+1);c.classList.toggle('h',v<k+1&&v>=k+.5)});
 const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avg(i).toFixed(1)+' from '+n+(n===1?' rating':' ratings'):'No ratings yet'};
 const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
-  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(avgText(i))+'"><b>'+(n?'★ '+avg(i).toFixed(1):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+mine+'</span>':''):'not yet')+'</small></button>'};
+  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(avgText(i))+'"><b>'+(n?'★ '+avg(i).toFixed(1):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+half(mine)+'</span>':''):'not yet')+'</small></button>'};
 const setStatus=t=>{$('#status').textContent=t||''};
 const poster=i=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="pos none" aria-hidden="true">'+esc((i.t||'?').replace(/^The /,'').charAt(0))+'</span>';
 const noPoster=e=>{if(e.target.matches('img.wbg'))e.target.remove();if(e.target.matches('img.pos'))e.target.replaceWith(Object.assign(document.createElement('span'),{className:'pos none',textContent:e.target.dataset.t||''}))};
@@ -807,7 +820,7 @@ const newer=(a,b)=>(b.d||'').localeCompare(a.d||'')||(b.at||0)-(a.at||0);
 const ratingsOf=i=>Object.entries(i.r||{}).filter(e=>e[1]>0);
 const andList=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
 const hm=m=>m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
-const stars5=v=>'<span class="wst" role="img" aria-label="'+v+' of 5 stars">'+'★'.repeat(v)+'<i>'+'★'.repeat(5-v)+'</i></span>';
+const stars5=v=>{const f=Math.floor(v),h=v>f?1:0;return '<span class="wst" role="img" aria-label="'+half(v)+' of 5 stars">'+'★'.repeat(f)+(h?'<b>★</b>':'')+'<i>'+'★'.repeat(5-f-h)+'</i></span>'};
 const thumb=(i,cls)=>'<span class="wpos'+(cls?' '+cls:'')+'">'+art(i)+'</span>';
 // a bar per row, one hue, the figure printed beside each bar (rows are [label, value])
 const bars=(rows,max,fmt)=>'<div class="bars">'+rows.map(([l,v])=>{const f=fmt?fmt(v):String(v);
@@ -835,7 +848,7 @@ function wrapCards(){
   for(let a=0;a<raters.length;a++)for(let b=a+1;b<raters.length;b++){
     const x=raters[a].name,y=raters[b].name;let n=0,d=0;
     W.forEach(i=>{const u=(i.r||{})[x],v=(i.r||{})[y];if(u>0&&v>0){n++;d+=Math.abs(u-v)}});
-    if(n>=3)pairs.push({a:x,b:y,n,m:Math.round(100-d/n*25)});
+    if(n>=3)pairs.push({a:x,b:y,n,m:Math.max(0,Math.round(100-d/n*25))});
   }
   pairs.sort((p,q)=>q.m-p.m||q.n-p.n);
   // hot takes: each person's rating furthest (1.5+ stars) from everyone else's on the same title
@@ -879,7 +892,7 @@ function wrapCards(){
       '<li>You rated <b>'+plural(mine.n,'title')+'</b> and give <em>★\u00a0'+mine.avg.toFixed(1)+'</em> on average (everyone: ★\u00a0'+allAvg.toFixed(1)+')</li>'+
       (twin?'<li>Taste twin: <b>'+esc(twin.a===me?twin.b:twin.a)+'</b>, '+twin.m+'% in sync</li>':'')+
       (five?'<li>Five-star club: <b>'+plural(five,'title')+'</b></li>':'')+
-      (take?'<li>Hot take: <b>'+esc(take.i.t)+'</b>. You gave it ★\u00a0'+take.v+', the others ★\u00a0'+take.m.toFixed(1)+'</li>':'')+'</ul>');
+      (take?'<li>Hot take: <b>'+esc(take.i.t)+'</b>. You gave it ★\u00a0'+half(take.v)+', the others ★\u00a0'+take.m.toFixed(1)+'</li>':'')+'</ul>');
   }else if(me)add('wc-you lite','Your Wrapped, '+esc(me),'<h3 class="wh">Nothing rated yet</h3><p class="wt">Tap a watched title and give it stars to get your own card here.</p>',true);
 
   // the crowd favourite (and the biggest letdown)
@@ -908,13 +921,13 @@ function wrapCards(){
   if(fights.length&&fights[0].gap>=2){
     const f=fights[0];
     add('wc-fight','Most controversial','<div class="wrow">'+thumb(f.i)+'<div><h3 class="wh">'+esc(f.i.t)+'</h3><div class="wvs">'+ratingsOf(f.i).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([w,v])=>'<div><span>'+esc(w)+'</span>'+stars5(v)+'</div>').join('')+'</div></div></div>'+
-      '<p class="wt wfoot"><b>'+f.gap+' stars apart.</b> Somebody\'s wrong.</p>');
+      '<p class="wt wfoot"><b>'+half(f.gap)+' stars apart.</b> Somebody\'s wrong.</p>');
   }else if(fights.length){
     const same=rated.filter(i=>{const v=ratingsOf(i).map(e=>e[1]);return v.length>=Math.min(3,raters.length)&&Math.max(...v)===Math.min(...v)});
     add('wc-fight','The crew agrees','<h3 class="wh">No real fights</h3><p class="wt">You never disagree by more than one star.'+(same.length?' Total agreement on <b>'+plural(same.length,'title')+'</b>.':'')+'</p>');
   }
   // hot takes
-  if(takes.length)add('wc-takes','Hot takes','<ul class="wtk">'+takes.slice(0,3).map(t=>'<li>'+thumb(t.i,'sm')+'<p class="wt"><b>'+esc(t.who)+'</b> gave <b>'+esc(t.i.t)+'</b> <em>★\u00a0'+t.v+'</em>. Everyone else: ★\u00a0'+t.m.toFixed(1)+'.</p></li>').join('')+'</ul>');
+  if(takes.length)add('wc-takes','Hot takes','<ul class="wtk">'+takes.slice(0,3).map(t=>'<li>'+thumb(t.i,'sm')+'<p class="wt"><b>'+esc(t.who)+'</b> gave <b>'+esc(t.i.t)+'</b> <em>★\u00a0'+half(t.v)+'</em>. Everyone else: ★\u00a0'+t.m.toFixed(1)+'.</p></li>').join('')+'</ul>');
   // screen time (movie runtimes from TMDB)
   if(timed.length>=3){
     const long=timed.reduce((a,b)=>b.rt>a.rt?b:a),short=timed.reduce((a,b)=>b.rt<a.rt?b:a);
@@ -1090,15 +1103,17 @@ function queuePatch(id,fields){Object.assign(pend,fields);pend.__id=id;clearTime
 async function flush(){
   clearTimeout(pendT);const p=pend;pend={};
   if(!p.__id)return;const id=p.__id;delete p.__id;
-  try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),p))}catch(e){oops(e)}
+  try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),p));const u=byId(id),a=$('#eAvg');if(u&&a&&openId===id)a.textContent=avgText(u)}catch(e){oops(e)}
 }
 
 function rateRows(i){
   const names=[...new Set([...CREW,...Object.keys(i.r||{}),me])];
   return names.map(c=>{
     const mine=c===me,v=(i.r||{})[c]||0;
-    return '<div class="rp"><span>'+esc(c)+(mine?' <small>(you)</small>':'')+'</span><div class="stars" data-who="'+esc(c)+'">'+[1,2,3,4,5].map(n=>'<button type="button" data-n="'+n+'"'+(mine?' aria-label="Give it '+n+' of 5"':' disabled aria-label="'+esc(c)+' gave '+v+' of 5"')+(v>=n?' class="on"':'')+'>'+STAR+'</button>').join('')+'</div></div>';
-  }).join('');
+    return '<div class="rp"><span>'+esc(c)+(mine?' <small>(you)</small>':'')+'</span>'+(mine?
+      '<div class="stars mine" id="eMine" role="slider" tabindex="0" aria-label="Your rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+v+'" aria-valuetext="'+rateText(v)+'">':
+      '<div class="stars" role="img" aria-label="'+esc(c)+': '+rateText(v)+'">')+cells(v)+'</div><b class="rv">'+(v?half(v):'')+'</b></div>';
+  }).join('')+(me?'<p class="rhint">Tap the left side of a star for half a star.</p>':'');
 }
 
 function openSheet(id){
@@ -1126,12 +1141,25 @@ function openSheet(id){
   const bg=sh.querySelector('.shbg');if(bg)bg.onerror=()=>bg.remove();
   const d=$('#eD');if(d)d.onchange=e=>queuePatch(id,{d:e.target.value});
   sh.querySelector('#eK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sh.querySelectorAll('#eK button').forEach(x=>x.setAttribute('aria-pressed',x===b));queuePatch(id,{k:b.dataset.k})};
-  sh.querySelector('#eR').onclick=async e=>{
-    const b=e.target.closest('[data-n]:not([disabled])');if(!b)return;
-    const cur=byId(id);if(!cur)return;const n=+b.dataset.n,v=(cur.r||{})[me]===n?0:n;
-    b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n<=v));
-    await flush();try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),{rate:v}));const u=byId(id);if(u&&openId===id)$('#eAvg').textContent=avgText(u)}catch(err){oops(err)}
-  };
+  const sl=$('#eMine');let myV=(i.r||{})[me]||0;
+  if(sl){
+    // where the pointer is, in half stars: the left half of a star is half a star
+    const at=e=>{const r=sl.getBoundingClientRect();return Math.min(5,Math.max(.5,Math.ceil((e.clientX-r.left)/(r.width/10))/2))};
+    const hover=v=>sl.querySelectorAll('.sc').forEach((c,k)=>c.classList.toggle('hv',k===Math.ceil(v)-1));
+    const set=(v,now)=>{ // a tap saves straight away; arrow keys wait until they stop
+      myV=v;paint(sl,v);sl.setAttribute('aria-valuenow',v);sl.setAttribute('aria-valuetext',rateText(v));sl.nextElementSibling.textContent=v?half(v):'';
+      queuePatch(id,{rate:v});if(now)flush();
+    };
+    sl.onclick=e=>{const v=at(e);sl.classList.remove('prev');set(v===myV?0:v,true)}; // your own rating again takes it away
+    const label=v=>{sl.nextElementSibling.textContent=v?half(v):''};
+    sl.onpointermove=e=>{if(e.pointerType!=='mouse')return;const v=at(e);paint(sl,v);hover(v);label(v);sl.classList.toggle('prev',v!==myV)};
+    sl.onpointerleave=()=>{paint(sl,myV);hover(0);label(myV);sl.classList.remove('prev')};
+    sl.onkeydown=e=>{
+      const k=e.key,v=k==='ArrowRight'||k==='ArrowUp'?Math.min(5,myV+.5):k==='ArrowLeft'||k==='ArrowDown'?Math.max(0,myV-.5):
+        k==='Home'?.5:k==='End'?5:k==='Delete'||k==='Backspace'||k==='0'?0:/^[1-5]$/.test(k)?+k:null;
+      if(v===null)return;e.preventDefault();if(v!==myV)set(v,false);
+    };
+  }
   sh.querySelector('[data-close]').onclick=closeSheet;
   const ex=$('#eX');
   ex.onclick=e=>{const b=e.target.closest('[data-trailer]');if(b)openTV(b.dataset.trailer,b.dataset.tname,(byId(id)||i).t)};
