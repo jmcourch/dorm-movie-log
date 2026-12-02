@@ -10,6 +10,7 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - Per-person star ratings with an average, notes, watched dates, "added by"
 - A poster reel in the header: drag or swipe it, tap a poster to bring it forward, switch between Top rated, Recent and Up next, or hit "Spin for tonight" to land on a random Up next pick
 - Crew Wrapped: a Wrapped tab with the crew's stats as cards (crowd favorite, harshest critic, taste match, most controversial, hot takes, decades, movie night, and with smart search on, top genres and hours watched), which also plays as a full-screen story
+- Blurbs: with smart search on, the laptop looks up a few lines on what each title is about (TMDB's overview). They show in the details window, and Up next tickets show the first two lines to help pick what to watch
 - Tickets or a poster wall; on a computer the page uses the full width (2–3 columns of tickets, a centred details dialog with a big poster)
 - Data stored in `%LOCALAPPDATA%\DormMovieLog\data.json` (previous save kept as `data.json.bak`)
 

@@ -63,6 +63,9 @@ type Item struct {
 	G string `json:"g,omitempty"`
 	// runtime in minutes (movies only), looked up with the genres
 	RT int `json:"rt,omitempty"`
+	// blurb: what it's about in a few sentences (TMDB's overview), looked up with the genres;
+	// "" = not looked up yet, "-" = none found
+	O string `json:"o,omitempty"`
 }
 
 type Store struct {
@@ -570,15 +573,15 @@ func tmdbPoster(key, title, year, kind string) (string, error) {
 	return "https://image.tmdb.org/t/p/w342" + r.Poster, nil
 }
 
-// tmdbInfo looks up a title's genres ("Crime,Drama", "" when TMDB doesn't know it) and, for a
-// movie, its runtime in minutes: by its TMDB id when it was picked from smart search, else by
-// searching for it the way tmdbPoster does.
-func tmdbInfo(key string, it Item) (genres string, minutes int, err error) {
+// tmdbInfo looks up a title's genres ("Crime,Drama", "" when TMDB doesn't know it), its blurb
+// and, for a movie, its runtime in minutes: by its TMDB id when it was picked from smart search,
+// else by searching for it the way tmdbPoster does.
+func tmdbInfo(key string, it Item) (genres string, minutes int, blurb string, err error) {
 	id := it.TM
 	if id == "" {
 		r, err := tmdbMatch(key, it.T, it.Y, it.K, func(tmdbResult) bool { return true })
 		if err != nil || r == nil {
-			return "", 0, err
+			return "", 0, "", err
 		}
 		media := "movie"
 		if it.K == "show" {
@@ -588,25 +591,26 @@ func tmdbInfo(key string, it Item) (genres string, minutes int, err error) {
 	}
 	res, err := tmdbGet(key, "/"+id, url.Values{"language": {"en-US"}})
 	if err != nil {
-		return "", 0, err
+		return "", 0, "", err
 	}
 	defer res.Body.Close()
 	switch {
 	case res.StatusCode == 401:
-		return "", 0, errBadKey
+		return "", 0, "", errBadKey
 	case res.StatusCode == 404:
-		return "", 0, nil
+		return "", 0, "", nil
 	case res.StatusCode != 200:
-		return "", 0, fmt.Errorf("tmdb: %s", res.Status)
+		return "", 0, "", fmt.Errorf("tmdb: %s", res.Status)
 	}
 	var out struct {
-		Runtime int `json:"runtime"`
-		Genres  []struct {
+		Runtime  int    `json:"runtime"`
+		Overview string `json:"overview"`
+		Genres   []struct {
 			Name string `json:"name"`
 		} `json:"genres"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&out); err != nil {
-		return "", 0, err
+		return "", 0, "", err
 	}
 	var names []string
 	for _, g := range out.Genres {
@@ -617,11 +621,26 @@ func tmdbInfo(key string, it Item) (genres string, minutes int, err error) {
 	if strings.HasPrefix(id, "movie/") && out.Runtime > 0 && out.Runtime < 1000 {
 		minutes = out.Runtime
 	}
-	return strings.Join(names, ","), minutes, nil
+	return strings.Join(names, ","), minutes, shortBlurb(out.Overview, 600), nil
 }
 
-// posterWorker fills in posters, then (while a TMDB key is set) genres and runtimes, one title at a
-// time. With nothing to look up it waits for posterWake, so it costs nothing while the list is done.
+// shortBlurb tidies an overview into one paragraph of at most max characters, cut between words.
+func shortBlurb(s string, max int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	s = string(r[:max])
+	if i := strings.LastIndexByte(s, ' '); i > len(s)/2 {
+		s = s[:i]
+	}
+	return strings.TrimRight(s, " ,;:-–—") + "…"
+}
+
+// posterWorker fills in posters, then (while a TMDB key is set) genres, runtimes and blurbs, one
+// title at a time. With nothing to look up it waits for posterWake, so it costs nothing while the
+// list is done.
 func posterWorker() {
 	pause := 2 * time.Minute
 	badKey := "" // a TMDB key that stopped working: no genre lookups with it until a new one is saved
@@ -638,7 +657,7 @@ func posterWorker() {
 		}
 		if job == "" && key != "" && key != badKey {
 			for _, x := range st.Items {
-				if x.G == "" {
+				if x.G == "" || x.O == "" {
 					it, job = x, "info"
 					break
 				}
@@ -650,13 +669,13 @@ func posterWorker() {
 			continue
 		}
 		var (
-			p, g string
-			rt   int
-			err  error
+			p, g, o string
+			rt      int
+			err     error
 		)
 		if job == "poster" {
 			p, err = findPoster(key, it.T, it.Y, it.K)
-		} else if g, rt, err = tmdbInfo(key, it); err == errBadKey {
+		} else if g, rt, o, err = tmdbInfo(key, it); err == errBadKey {
 			log.Println("genre lookup: TMDB no longer accepts the key")
 			badKey = key
 			continue
@@ -679,8 +698,8 @@ func posterWorker() {
 				x.P = cmp.Or(p, "-")
 				changedLocked()
 			}
-			if job == "info" && same && x.TM == it.TM && x.G == "" {
-				x.G, x.RT = cmp.Or(g, "-"), rt
+			if job == "info" && same && x.TM == it.TM && (x.G == "" || x.O == "") {
+				x.G, x.RT, x.O = cmp.Or(g, "-"), rt, cmp.Or(o, "-")
 				changedLocked()
 			}
 		}
@@ -887,8 +906,8 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	if in.P != "-" && !okPoster(in.P) { // a smart-search pick brings its poster along
 		in.P = ""
 	}
-	// genres and runtime are looked up by the server, never taken from a browser
-	in.G, in.RT = "", 0
+	// genres, runtime and blurb are looked up by the server, never taken from a browser
+	in.G, in.RT, in.O = "", 0, ""
 	restore := okRestoreID(in.ID) && findLocked(in.ID) == -1 // undo of a delete keeps its details
 	if restore {
 		ratings := map[string]int{}
@@ -971,9 +990,9 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		it.K = v
 	}
 	if before != it.T+"|"+it.Y+"|"+it.K {
-		it.P = ""           // title, year or kind changed: look the poster up again
-		it.TM = ""          // and it's no longer the exact TMDB pick
-		it.G, it.RT = "", 0 // and its genres and runtime may be different
+		it.P = ""                     // title, year or kind changed: look the poster up again
+		it.TM = ""                    // and it's no longer the exact TMDB pick
+		it.G, it.RT, it.O = "", 0, "" // and its genres, runtime and blurb may be different
 	}
 	if setPoster {
 		it.P = poster // "" searches again
@@ -1006,7 +1025,7 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		}
 	}
 	changedLocked()
-	if it.P == "" || it.G == "" {
+	if it.P == "" || it.G == "" || it.O == "" {
 		wakePosters()
 	}
 	writeJSON(w, 200, listLocked())

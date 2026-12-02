@@ -143,6 +143,8 @@ textarea{min-height:70px;resize:vertical}
 .tkb.tilting .pos{transform:scale(1.08) rotate(-2deg)}
 .go{margin-right:12px;min-height:44px;padding:0 14px;border:1.5px solid #b30d2b;border-radius:22px;background:none;color:#b30d2b;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,transform .15s}
 .go:hover{background:#c8102e;color:#fff}.go:active{transform:scale(.96)}
+.bl{grid-column:2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:-6px 16px 12px 70px;font-size:13px;line-height:1.45;color:#5e4838;cursor:pointer}
+.tkb.hasbl .stub{grid-row:span 2}
 .score{display:grid;justify-items:center;gap:2px;margin-right:12px;min-width:66px;min-height:54px;padding:7px 9px;border:0;border-radius:11px;background:linear-gradient(180deg,#341219,#1a080c);cursor:pointer;line-height:1.1;box-shadow:inset 0 0 0 1px rgba(255,201,60,.35),0 3px 0 #0d0406,0 6px 12px rgba(40,10,10,.35);transition:transform .25s var(--ease)}
 .score:hover{transform:translateY(-2px) scale(1.05)}
 .score b{font:400 25px/1 "Bebas Neue",Impact,sans-serif;color:var(--pop);letter-spacing:.03em;text-shadow:0 0 10px rgba(255,201,60,.5)}
@@ -189,6 +191,7 @@ textarea{min-height:70px;resize:vertical}
 .sheet label input,.sheet label textarea{margin-top:4px;color:var(--ink);font-weight:400}
 .sheet p{color:#e3d3d7}
 .row2{display:grid;grid-template-columns:110px auto;gap:10px;align-items:end}
+.blurb{margin:14px 0 0;padding:2px 0 2px 12px;border-left:2px solid rgba(255,201,60,.5);font-size:15px;line-height:1.6}
 .rates{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .rates h3{margin:0 0 4px;font-size:15px}
 .rp{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
@@ -409,7 +412,7 @@ html.noscroll{overflow:hidden}
 @media(max-width:430px){.spl{display:none}.tabs button{font-size:15px}.tabs em{margin-left:4px;padding:1px 6px;font-size:12px}.tabs svg{display:none}}
 @media(min-width:900px) and (max-width:1099px){.view span{display:none}}
 @media(max-width:389px){.agl{display:none}}
-@media(max-width:600px){.score .yo{display:none}.add{grid-template-columns:70px auto minmax(0,1fr)}.add .seg button{padding:0 10px}.add .btn{padding:0 12px;font-size:14.5px}.wall{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:20px 12px}.ac{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) auto}#q{grid-column:1/-1}.view span{display:none}.rmodes button{padding:0 10px;font-size:12.5px}.spin{padding:0 13px 0 11px;font-size:13px}.go{padding:0 11px;font-size:13px}.hero{padding-top:50px}.stats{gap:6px}.stats span{font-size:10.5px;letter-spacing:.04em}.main{gap:10px;padding:10px}.score{min-width:58px;margin-right:8px;padding:6px 7px}}
+@media(max-width:600px){.score .yo{display:none}.add{grid-template-columns:70px auto minmax(0,1fr)}.add .seg button{padding:0 10px}.add .btn{padding:0 12px;font-size:14.5px}.wall{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:20px 12px}.ac{grid-column:1/-1}.tools{grid-template-columns:minmax(0,1fr) auto}#q{grid-column:1/-1}.view span{display:none}.rmodes button{padding:0 10px;font-size:12.5px}.spin{padding:0 13px 0 11px;font-size:13px}.go{padding:0 11px;font-size:13px}.hero{padding-top:50px}.stats{gap:6px}.stats span{font-size:10.5px;letter-spacing:.04em}.main{gap:10px;padding:10px}.bl{margin:-6px 10px 12px 62px}.score{min-width:58px;margin-right:8px;padding:6px 7px}}
 /* idle page (a minute without input): everything holds still until someone moves */
 body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sign{transform:rotateX(8deg)}.sbars .on b{transform:none}}
@@ -480,6 +483,8 @@ let CREW=['Jake','Liam','Owen'],me='',S={rev:0,items:[]},SEARCH=false,LOCAL=fals
 let tab={'#up-next':'next','#wrapped':'wrapped'}[location.hash]||'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='',story=null;
 const avg=i=>{const v=Object.values(i.r||{}).filter(n=>n>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
 const byId=id=>S.items.find(i=>i.id===id);
+const hasO=i=>i.o&&i.o!=='-'; // a blurb: what it's about, looked up from TMDB by the laptop
+function blurbHTML(i){return hasO(i)?'<p class="blurb">'+esc(i.o)+'</p>':!i.o&&SEARCH?'<p class="status">Looking up what it\'s about…</p>':''}
 const nRated=i=>Object.values(i.r||{}).filter(n=>n>0).length;
 const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avg(i).toFixed(1)+' from '+n+(n===1?' rating':' ratings'):'No ratings yet'};
 const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
@@ -503,7 +508,10 @@ async function api(method,url,body){
   if(!r.ok)throw new Error(j.error||'Something went wrong');
   return j;
 }
-function apply(j){if(j&&j.items){S.items=j.items;S.rev=j.rev}render()}
+function apply(j){
+  if(j&&j.items){S.items=j.items;S.rev=j.rev}render();
+  const e=openId&&$('#eO'),i=e&&byId(openId);if(i&&e.dataset.o!==i.o+"|"+SEARCH){e.dataset.o=i.o+"|"+SEARCH;e.innerHTML=blurbHTML(i)}
+}
 
 // ----- motion helpers -----
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -733,8 +741,8 @@ function render(){
         '<span class="pwt">'+esc(i.t)+'</span><span class="pwm">'+[esc(i.y),kindOf(i),i.n?'notes':''].filter(Boolean).join(' · ')+'</span>'+
         (i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':'')+'</li>';
     }
-    const meta=[esc(i.y),kindOf(i),i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · ');
-    return '<li class="tk'+anim+'><div class="tkb"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':score(i))+'</div></li>';
+    const meta=[esc(i.y),kindOf(i),i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · '),bl=i.l==='next'&&hasO(i); // Up next shows what each one is about
+    return '<li class="tk'+anim+'><div class="tkb'+(bl?' hasbl':'')+'"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':score(i))+(bl?'<p class="bl" data-open="'+esc(i.id)+'" aria-hidden="true">'+esc(i.o)+'</p>':'')+'</div></li>';
   }).join(''));
   rows.forEach(i=>seen.add(i.id));
 }
@@ -1065,6 +1073,7 @@ function openSheet(id){
   '<div class="shg"><div class="shp">'+poster(i)+'<div class="plink"><label>Poster link<input id="eP" type="url" placeholder="Paste an image link" value="'+esc(i.p==='-'?'':i.p)+'"></label><p class="status">'+(!i.p?'Looking for a poster…':i.p==='-'?'No poster found. Paste an image link.':'Wrong poster? Paste another image link, or clear this box to search again.')+'</p></div></div><div class="shf">'+
   '<label>Title<input id="eT" maxlength="120" value="'+esc(i.t)+'"></label>'+
   '<div class="row2"><label>Year<input id="eY" inputmode="numeric" maxlength="4" value="'+esc(i.y)+'"></label><div class="seg" id="eK"><button type="button" data-k="movie" aria-pressed="'+(i.k!=='show')+'">Movie</button><button type="button" data-k="show" aria-pressed="'+(i.k==='show')+'">Show</button></div></div>'+
+  '<div id="eO" data-o="'+esc(i.o+'|'+SEARCH)+'">'+blurbHTML(i)+'</div>'+
   '<div class="rates"><h3>Crew ratings <span class="avgl" id="eAvg">'+esc(avgText(i))+'</span></h3><div id="eR">'+rateRows(i)+'</div></div>'+
   '<label>Notes<textarea id="eN" rows="2" maxlength="400" placeholder="Best scene, who fell asleep, would rewatch…">'+esc(i.n)+'</textarea></label>'+
   (i.l==='watched'?'<label>Watched on<input id="eD" type="date" value="'+esc(i.d)+'"></label>':'')+

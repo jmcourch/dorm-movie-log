@@ -52,9 +52,12 @@ Posters and smart search
   open the title and paste a different image link, or clear the box to
   search again.
   Smart search suggests the exact movie or show while you type a new title,
-  with poster and year. It needs a free key from themoviedb.org, set up once
-  on this laptop: click "Turn on smart search" at the bottom of the page and
-  follow the steps. Without it, typing a name and pressing Enter still works.
+  with poster and year, and gives every title a blurb: a few lines on what
+  it's about, shown when you open it (Up next tickets show the first two
+  lines, to help pick what to watch). It needs a free key from
+  themoviedb.org, set up once on this laptop: click "Turn on smart search"
+  at the bottom of the page and follow the steps. Without it, typing a name
+  and pressing Enter still works.
 
 Friends from anywhere (when the Wi-Fi blocks them)
   Campus Wi-Fi often won't let phones reach the laptop. Tailscale (free) gets
