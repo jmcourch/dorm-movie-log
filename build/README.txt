@@ -9,6 +9,10 @@ Opening it
   - On this laptop: double-click "Dorm Movie Log" on the desktop or in the
     Start menu. It opens http://localhost:8080 in your browser.
   - It also starts quietly every time Windows starts (no window pops up).
+  - It's built to stay out of the way: it runs in Windows efficiency mode
+    (the leaf in Task Manager) and uses no CPU while nobody has the site
+    open. An open page holds still after a minute without input and wakes
+    up when someone moves the mouse or touches the screen.
   - Friends on the same Wi-Fi: the page shows the address to give them at the
     bottom, something like http://192.168.1.23:8080
   - Friends anywhere else, or if the Wi-Fi blocks them: see "Friends from
@@ -50,6 +54,11 @@ Friends from anywhere (when the Wi-Fi blocks them)
      the address with Tailscale switched on.
   Tip: in the same ... menu, choose "Disable key expiry" so the laptop isn't
   signed out of Tailscale every few months.
+
+Updates
+  Installing a newer version over this one keeps your list and settings.
+  Pages people have open switch to the new version by themselves (if
+  someone is typing, it waits until they're done).
 
 Where your data lives
   %LOCALAPPDATA%\DormMovieLog\data.json   (the list)

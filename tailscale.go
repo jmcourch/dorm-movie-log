@@ -79,8 +79,7 @@ func tsUp() {
 	}
 	tsSrv = s
 	log.Println("tailscale: starting")
-	srv := &http.Server{Handler: appHandler, ReadHeaderTimeout: 10 * time.Second}
-	go srv.Serve(ln) // returns once s.Close closes the listener
+	go newServer(appHandler).Serve(ln) // returns once s.Close closes the listener
 }
 
 var (

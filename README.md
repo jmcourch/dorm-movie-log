@@ -16,11 +16,23 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - `tailscale.go` — "friends from anywhere": the app joins Tailscale itself (via [`tsnet`](https://tailscale.com/kb/1244/tsnet)) as a machine called `dorm-movie-log` and serves the same site there on port 80, for when campus Wi-Fi blocks phones from reaching the laptop. Off until turned on from the laptop. The only non-standard-library code.
 - `web/index.html` — the whole front end (HTML, CSS, JS in one file), embedded into the exe at build time.
 - `msg_windows.go` / `msg_other.go` — error message box on Windows, console print elsewhere.
+- `power_windows.go` / `power_other.go` — runs the server at Low priority in Windows efficiency mode (EcoQoS), and starts the browser it opens at normal priority. With nobody connected it uses no CPU; the page also pauses its animations and checks for changes less often after a minute without input.
 - `build/installer.nsi` — NSIS script for the Windows installer (Program Files install, Startup shortcut with `-background`, firewall rules for port 8080 and for Tailscale's UDP traffic, uninstaller).
 
 ## Build
 
 Requires [Go](https://go.dev/dl/) 1.27.4+ (Tailscale's library needs it) and, for the installer, [NSIS](https://nsis.sourceforge.io/).
+
+Double-click `build.cmd`, or run it from a terminal:
+
+```powershell
+.\build.cmd            # check, build the app and installer, update the installed app
+.\build.cmd -NoUpdate  # only build
+```
+
+It runs `go vet`, builds `build/DormMovieLog.exe` and `build/DormMovieLog-Setup.exe`, and, if the app is installed on this laptop, reinstalls it silently (click Yes once when Windows asks for admin permission) and starts it again in the background. Pages that friends have open notice the new version on their next check and reload themselves (unless someone is in the middle of typing; then it waits). The first install is by hand: run `build/DormMovieLog-Setup.exe` once.
+
+The same steps by hand:
 
 ```powershell
 # Windows app (no console window)
@@ -37,6 +49,8 @@ go build -o build/dml-dev.exe .; if ($?) { build/dml-dev.exe -data .\devdata }
 ```
 
 ## API
+
+Every JSON answer carries an `X-Page-Version` header (a hash of the page built into the exe); the page compares it with its own and reloads after an update.
 
 | Method | Path | Notes |
 | --- | --- | --- |

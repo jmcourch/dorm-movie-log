@@ -3,7 +3,9 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"embed"
 	"encoding/hex"
 	"encoding/json"
@@ -72,6 +74,9 @@ var (
 	st       Store
 	dataDir  string
 	dataPath string
+	// short hash of the page this build serves; every API answer carries it (X-Page-Version)
+	// so pages still open from an older build reload themselves after an update
+	pageVersion string
 )
 
 // ---------- storage ----------
@@ -107,6 +112,18 @@ func seed() Store {
 func load() {
 	b, err := os.ReadFile(dataPath)
 	if errors.Is(err, os.ErrNotExist) {
+		// A save cut off between its two renames (the app killed right then) leaves no data.json,
+		// but the new copy is complete in .tmp and the one before in .bak: use those before
+		// starting over with the sample list.
+		for _, p := range []string{dataPath + ".tmp", dataPath + ".bak"} {
+			if b, err := os.ReadFile(p); err == nil && json.Unmarshal(b, &st) == nil && st.Rev > 0 {
+				log.Printf("data.json missing, recovered from %s", filepath.Base(p))
+				fix()
+				saveLocked()
+				return
+			}
+			st = Store{}
+		}
 		st = seed()
 		saveLocked()
 		return
@@ -118,6 +135,7 @@ func load() {
 	// Damaged file: keep a copy, then try the backup.
 	log.Printf("data file unreadable (%v), trying backup", err)
 	_ = os.Rename(dataPath, dataPath+fmt.Sprintf(".broken-%d", time.Now().Unix()))
+	st = Store{} // nothing half-read from the damaged file mixes into the backup
 	if b, err := os.ReadFile(dataPath + ".bak"); err == nil && json.Unmarshal(b, &st) == nil {
 		fix()
 		saveLocked()
@@ -188,11 +206,14 @@ func userLocked(r *http.Request) string {
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Page-Version", pageVersion)
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func fail(w http.ResponseWriter, code int, msg string) { writeJSON(w, code, map[string]string{"error": msg}) }
+func fail(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg})
+}
 
 func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	// Requiring a JSON content type means other websites open in someone's browser can't
@@ -319,11 +340,16 @@ func okTM(s string) bool {
 // Posters come from TMDB when a key is set, else Wikipedia's search API (no key needed). A background worker fills in
 // any item whose poster is "" and stores the image link, or "-" when nothing matched.
 
-var posterWake = make(chan struct{}, 1)
+var (
+	posterWake  = make(chan struct{}, 1) // something may need a poster
+	posterRetry = make(chan struct{}, 1) // a new TMDB key: retry now instead of after the pause
+)
 
-func wakePosters() {
+func wakePosters() { signal(posterWake) }
+
+func signal(c chan struct{}) {
 	select {
-	case posterWake <- struct{}{}:
+	case c <- struct{}{}:
 	default:
 	}
 }
@@ -542,10 +568,10 @@ func posterWorker() {
 			continue
 		}
 		p, err := findPoster(key, it.T, it.Y, it.K)
-		if err != nil { // probably offline: try again later
+		if err != nil { // offline or rate-limited: pause 2 minutes (edits don't cut this short)
 			log.Println("poster lookup:", err)
 			select {
-			case <-posterWake:
+			case <-posterRetry:
 			case <-time.After(2 * time.Minute):
 			}
 			continue
@@ -672,6 +698,7 @@ func setTMDB(w http.ResponseWriter, r *http.Request) {
 	saveLocked()
 	mu.Unlock()
 	wakePosters()
+	signal(posterRetry)
 	log.Println("smart search key saved")
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
@@ -907,6 +934,7 @@ func openBrowser(url string) {
 	default:
 		cmd = exec.Command("xdg-open", url)
 	}
+	normalPriority(cmd) // not the app's own low priority
 	_ = cmd.Start()
 }
 
@@ -953,6 +981,15 @@ func main() {
 		log.SetOutput(lf)
 	}
 
+	// Claim the port before touching the data, so a second copy started at the same moment
+	// exits here without loading or saving anything.
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		log.Println("listen:", err)
+		showMessage(appName, fmt.Sprintf("Couldn't start: port %d is being used by another program.\n\nClose that program and open Dorm Movie Log again.", port))
+		os.Exit(1)
+	}
+
 	mu.Lock()
 	load()
 	mu.Unlock()
@@ -960,6 +997,9 @@ func main() {
 
 	sub, _ := fs.Sub(webFS, "web")
 	page, _ := fs.ReadFile(sub, "index.html")
+	sum := sha256.Sum256(page)
+	pageVersion = hex.EncodeToString(sum[:6])
+	page = bytes.ReplaceAll(page, []byte("__PAGE_VERSION__"), []byte(pageVersion))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, pingReply) })
@@ -980,18 +1020,18 @@ func main() {
 		w.Write(page)
 	})
 
-	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
-	if err != nil {
-		log.Println("listen:", err)
-		showMessage(appName, fmt.Sprintf("Couldn't start: port %d is being used by another program.\n\nClose that program and open Dorm Movie Log again.", port))
-		os.Exit(1)
-	}
 	log.Printf("%s running on %s (friends: %v), data in %s", appName, local, lanURLs(), dataPath)
 	appHandler = mux
 	go tsSync() // joins Tailscale if it was turned on
+	lowPower()  // background work: low priority and Windows efficiency mode
 	if !*background {
 		go func() { time.Sleep(400 * time.Millisecond); openBrowser(local) }()
 	}
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	log.Println(srv.Serve(ln))
+	log.Println(newServer(mux).Serve(ln))
+}
+
+// newServer sets the limits shared by the Wi-Fi and Tailscale listeners: idle connections
+// from phones that went to sleep are closed after a minute instead of lingering.
+func newServer(h http.Handler) *http.Server {
+	return &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute}
 }

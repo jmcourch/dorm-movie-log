@@ -1,18 +1,21 @@
 # Built files
 build/*.exe
 *.exe
+*.exe~
 dml
 dml-linux
 
-# Local data if you run with -data .
+# Local data if you run with -data . or -data ./devdata
+devdata/
 data.json
 data.json.bak
 data.json.tmp
 data.json.broken-*
 server.log
 
-# Editors / OS
+# Editors / OS / local tool settings
 .vscode/
 .idea/
+.claude/settings.local.json
 .DS_Store
 Thumbs.db

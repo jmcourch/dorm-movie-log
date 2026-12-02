@@ -4,17 +4,20 @@ Unicode true
 !define APP "Dorm Movie Log"
 !define EXE "DormMovieLog.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\DormMovieLog"
+!define VERSION "2.0"
 
 Name "${APP}"
 OutFile "DormMovieLog-Setup.exe"
 InstallDir "$PROGRAMFILES64\${APP}"
+; An update (build.ps1 runs this with /S) goes to wherever it was installed before
+InstallDirRegKey HKLM "${UNKEY}" "InstallLocation"
 RequestExecutionLevel admin
 BrandingText "${APP}"
 
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
 !define MUI_WELCOMEPAGE_TITLE "Dorm Movie Log"
-!define MUI_WELCOMEPAGE_TEXT "Installs the dorm movie list on this laptop.$\r$\n$\r$\nIt starts automatically with Windows, saves everything on this PC, and lets Jake, Liam and Owen add movies from their own phones or laptops on the same Wi-Fi.$\r$\n$\r$\nPassword: 1234"
+!define MUI_WELCOMEPAGE_TEXT "Installs the dorm movie list on this laptop.$\r$\n$\r$\nIt starts automatically with Windows, saves everything on this PC, and lets Jake, Liam and Owen add movies from their own phones or laptops, on the same Wi-Fi or from anywhere with Tailscale.$\r$\n$\r$\nPassword: 1234"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Open Dorm Movie Log now"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
@@ -62,8 +65,9 @@ Section "Install"
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "${APP}"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\app.ico"
+  WriteRegStr HKLM "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${UNKEY}" "Publisher" "Jacob Courchaine"
-  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "1.0"
+  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegDWORD HKLM "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNKEY}" "NoRepair" 1
 SectionEnd
