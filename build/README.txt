@@ -63,6 +63,13 @@ More like this
   its poster to see what it's about, its trailer and cast first. Seen it
   already? "Seen it: add to Watched" adds it and opens it so you can rate it.
 
+Crew vs. TMDB, and Letterboxd
+  With smart search on, a title's details show the crew's average next to
+  what TMDB's users give it, both out of 10, and say who likes it more.
+  Movies also get a "See it on Letterboxd" button that opens the film's
+  Letterboxd page, with its rating and reviews.
+  The details window glows in the colors of the poster.
+
 Posters and smart search
   Posters are looked up automatically (the laptop needs internet for that,
   and everyone's browser needs internet to show them). If one is wrong,

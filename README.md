@@ -13,6 +13,8 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - Blurbs: with smart search on, the laptop looks up a few lines on what each title is about (TMDB's overview). They show in the details window, and Up next tickets show the first two lines to help pick what to watch
 - Trailers and where to watch: with smart search on, a title's details show its trailer (it plays over the page, from YouTube), the US services streaming it, free or to rent or buy (from TMDB, data by JustWatch), and its main actors
 - More like this: with smart search on, the Up next tab suggests titles like the crew's favorites (watched, rated 7 of 10 stars or more) that aren't on the list yet, from TMDB's recommendations. Tap one for its blurb, trailer and cast, then add it to Up next (or to Watched, to rate it)
+- Crew vs. TMDB: with smart search on, a title's details put the crew's average next to TMDB users' score both out of 10, and a movie links to its Letterboxd page (Letterboxd has no open API, so the page links there rather than reading it)
+- The details window glows in its poster's own color (worked out in the page from the poster image; posters with no strong color keep the usual gold)
 - Tickets or a poster wall; on a computer the page uses the full width (2–3 columns of tickets, a centred details dialog with a big poster)
 - Data stored in `%LOCALAPPDATA%\DormMovieLog\data.json` (previous save kept as `data.json.bak`)
 
@@ -67,7 +69,7 @@ Every JSON answer carries an `X-Page-Version` header (a hash of the page built i
 | POST | `/api/items` | add `{t, y, k, l}` (title, year, movie/show, watched/next) |
 | PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (0.25–5 in quarters, shown as half a star to 10 stars; 0 clears) for the signed-in user |
 | DELETE | `/api/items/{id}` | remove |
-| GET | `/api/items/{id}/extras` | trailer (YouTube id), US streaming services and main actors for one title, from TMDB: `{ready, region, x:{trailer, tname, link, stream, free, rent, cast}}` (`ready:false` until a key is set; answers kept 12 hours) |
+| GET | `/api/items/{id}/extras` | trailer (YouTube id), US streaming services, main actors and TMDB users' score for one title, from TMDB: `{ready, region, x:{tm, trailer, tname, score, votes, link, stream, free, rent, cast}}` (`score` out of 10) (`ready:false` until a key is set; answers kept 12 hours) |
 | GET | `/api/extras?tm=movie/949` | the same for a title that isn't on the list (a pick in More like this) |
 | GET | `/api/picks` | More like this: `{ready, favs, picks:[{t, y, k, p, tm, o, why}]}`, titles like the crew's favorites that aren't on the list, best first (`why` is the ids of the favorites each is like; TMDB's recommendations kept 12 hours) |
 | GET | `/api/search?q=` | smart search suggestions from TMDB (`ready:false` until a key is set) |

@@ -674,11 +674,15 @@ type Actor struct {
 }
 
 // Extras is what the details window shows besides the list's own data: a YouTube trailer, where
-// the title is streaming, renting or free in watchRegion, and its main actors. Link is TMDB's
-// where-to-watch page, which links on to each service.
+// the title is streaming, renting or free in watchRegion, its main actors, and how TMDB's users
+// rate it. Link is TMDB's where-to-watch page, which links on to each service. TM is the TMDB id
+// the answer is for (the page links a movie to Letterboxd with it).
 type Extras struct {
+	TM      string     `json:"tm,omitempty"`
 	Trailer string     `json:"trailer,omitempty"` // YouTube video id
 	TName   string     `json:"tname,omitempty"`
+	Score   float64    `json:"score,omitempty"` // TMDB users' average, out of 10
+	Votes   int        `json:"votes,omitempty"` // how many of them voted
 	Link    string     `json:"link,omitempty"`
 	Stream  []Provider `json:"stream"`
 	Free    []Provider `json:"free"`
@@ -712,7 +716,7 @@ func okYouTubeID(s string) bool {
 	return true
 }
 
-// tmdbExtras looks up the trailer, the services and the cast for a TMDB id ("movie/949",
+// tmdbExtras looks up the trailer, the services, the cast and the users' score for a TMDB id ("movie/949",
 // "tv/1396"), in one request. An id TMDB doesn't have gets no extras.
 func tmdbExtras(key, id string) (x Extras, err error) {
 	type service struct {
@@ -735,9 +739,11 @@ func tmdbExtras(key, id string) (x Extras, err error) {
 		Cast []actor `json:"cast"`
 	}
 	var d struct {
-		Credits castList `json:"credits"`
-		Shows   castList `json:"aggregate_credits"`
-		Videos  struct {
+		VoteAverage float64  `json:"vote_average"`
+		VoteCount   int      `json:"vote_count"`
+		Credits     castList `json:"credits"`
+		Shows       castList `json:"aggregate_credits"`
+		Videos      struct {
 			Results []struct {
 				Key, Name, Site, Type string
 				Official              bool
@@ -775,6 +781,10 @@ func tmdbExtras(key, id string) (x Extras, err error) {
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&d); err != nil {
 		return x, err
+	}
+	x.TM = id
+	if d.VoteCount > 0 && d.VoteAverage > 0 && d.VoteAverage <= 10 {
+		x.Score, x.Votes = math.Round(d.VoteAverage*10)/10, d.VoteCount
 	}
 	best := 0 // an official trailer beats a trailer beats an official teaser beats a teaser
 	for _, v := range d.Videos.Results {

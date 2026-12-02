@@ -266,6 +266,21 @@ a.act:hover .face{transform:translateY(-3px);box-shadow:0 0 0 2px var(--pop),0 1
 .mine .sc.hv{transform:scale(1.25) rotate(-10deg)}
 .mine.prev .sc svg+svg,.mine.prev+.rv{opacity:.65}
 .sheet .rhint{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+/* the crew's average next to TMDB's users, both out of 10, then a link to Letterboxd */
+.cmp{margin-top:14px}
+.cmp:empty{display:none}
+.cmp h4{margin:0 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.cb{display:grid;grid-template-columns:64px minmax(0,1fr) 36px;align-items:center;gap:10px;min-height:28px}
+.cb span{font-weight:600}
+.cb i{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.cb i b{display:block;height:100%;border-radius:4px;background:var(--pop);transform-origin:0 50%;animation:grow .8s var(--ease)}
+.cb.tm i b{background:rgba(248,238,240,.62)}
+@keyframes grow{from{transform:scaleX(0)}}
+.cb em{font-style:normal;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.sheet .cmpt{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.sheet a.lbx{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:10px;padding:0 14px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:14px;text-decoration:none;transition:background .2s,border-color .2s}
+.sheet a.lbx:hover{background:var(--soft);border-color:rgba(255,255,255,.28)}
+.lbx span{color:var(--mute)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .ghost{min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-weight:600;cursor:pointer;transition:background .2s,transform .12s}
 .ghost:hover{background:var(--soft)}.ghost:active{transform:translateY(2px)}
@@ -489,6 +504,24 @@ html.noscroll{overflow:hidden}
   .wc-sum{grid-column:span 2}
 }
 @keyframes dlgIn{from{opacity:0;transform:translate(-50%,-46%) perspective(900px) rotateX(14deg) scale(.96)}}
+/* The details window glows in its poster's own color, found in the page when it opens (glowOf).
+   --gc is the edge color (gold until a poster color is found), --gt the glow around it and the light
+   it throws on the page behind (none until then). Registered so the change fades in. */
+@property --gc{syntax:'<color>';inherits:true;initial-value:#ffc93c}
+@property --gt{syntax:'<color>';inherits:true;initial-value:transparent}
+.sheet,.scrim{--gc:#ffc93c;--gt:transparent;transition:--gc 1s var(--ease),--gt 1s var(--ease)}
+@supports(color:color-mix(in srgb,red 50%,blue)){
+  .sheet{border-color:color-mix(in srgb,var(--gc) 20%,transparent);background:radial-gradient(120% 55% at 50% 0,color-mix(in srgb,var(--gt) 24%,transparent),transparent 72%),linear-gradient(180deg,#220d13,#120609);
+    box-shadow:0 -20px 60px rgba(0,0,0,.6),0 0 0 1px color-mix(in srgb,var(--gt) 40%,transparent),0 0 36px color-mix(in srgb,var(--gt) 26%,transparent),0 0 140px 6px color-mix(in srgb,var(--gt) 36%,transparent)}
+  .sh-h h2{color:var(--gc);text-shadow:0 0 16px color-mix(in srgb,var(--gc) 40%,transparent),0 0 36px color-mix(in srgb,var(--gt) 50%,transparent)}
+  .shp>.pos{box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 40px color-mix(in srgb,var(--gt) 65%,transparent)}
+  .blurb{border-left-color:color-mix(in srgb,var(--gc) 60%,transparent)}
+  .scrim{background:radial-gradient(80% 60% at 50% 75%,color-mix(in srgb,var(--gt) 28%,transparent),transparent 75%),rgba(5,2,3,.62)}
+  @media(min-width:900px){
+    .shp>.pos{box-shadow:0 22px 46px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.12),0 0 80px color-mix(in srgb,var(--gt) 60%,transparent)}
+    .scrim{background:radial-gradient(65% 70% at 50% 50%,color-mix(in srgb,var(--gt) 28%,transparent),transparent 75%),rgba(5,2,3,.62)}
+  }
+}
 @media(min-width:1180px){
   .hero{padding:54px clamp(24px,8vw,140px) 18px}
   .hgrid{display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);align-items:center;gap:clamp(24px,3vw,56px);max-width:1200px;margin:0 auto}
@@ -610,6 +643,8 @@ async function api(method,url,body){
 function apply(j){
   if(j&&j.items){S.items=j.items;S.rev=j.rev}render();
   const e=openId&&$('#eO'),i=e&&byId(openId);if(i&&e.dataset.o!==i.o+"|"+SEARCH){e.dataset.o=i.o+"|"+SEARCH;e.innerHTML=blurbHTML(i)}
+  const a=openId&&$('#eAvg'),u=a&&byId(openId);if(u)a.textContent=avgText(u); // someone rated it, here or on their phone
+  renderCmp();
 }
 
 // ----- motion helpers -----
@@ -1152,7 +1187,7 @@ function queuePatch(id,fields){Object.assign(pend,fields);pend.__id=id;clearTime
 async function flush(){
   clearTimeout(pendT);const p=pend;pend={};
   if(!p.__id)return;const id=p.__id;delete p.__id;
-  try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),p));const u=byId(id),a=$('#eAvg');if(u&&a&&openId===id)a.textContent=avgText(u)}catch(e){oops(e)}
+  try{apply(await api('PATCH','/api/items/'+encodeURIComponent(id),p))}catch(e){oops(e)}
 }
 
 function rateRows(i){
@@ -1177,11 +1212,12 @@ function openSheet(id){
   '<div class="row2"><label>Year<input id="eY" inputmode="numeric" maxlength="4" value="'+esc(i.y)+'"></label><div class="seg" id="eK"><button type="button" data-k="movie" aria-pressed="'+(i.k!=='show')+'">Movie</button><button type="button" data-k="show" aria-pressed="'+(i.k==='show')+'">Show</button></div></div>'+
   '<div id="eO" data-o="'+esc(i.o+'|'+SEARCH)+'">'+blurbHTML(i)+'</div>'+
   '<div class="shc" id="eC"></div>'+
-  '<div class="rates"><h3>Crew ratings <span class="avgl" id="eAvg">'+esc(avgText(i))+'</span></h3><div id="eR">'+rateRows(i)+'</div></div>'+
+  '<div class="rates"><h3>Crew ratings <span class="avgl" id="eAvg">'+esc(avgText(i))+'</span></h3><div id="eR">'+rateRows(i)+'</div><div class="cmp" id="eCmp"></div></div>'+
   '<label>Notes<textarea id="eN" rows="2" maxlength="400" placeholder="Best scene, who fell asleep, would rewatch…">'+esc(i.n)+'</textarea></label>'+
   (i.l==='watched'?'<label>Watched on<input id="eD" type="date" value="'+esc(i.d)+'"></label>':'')+
   (added?'<p class="status">'+added+'</p>':'')+
   '<div class="acts"><button class="ghost" type="button" data-move>'+(i.l==='next'?'Mark as watched':'Move to Up next')+'</button><button class="ghost del" type="button" data-del>Remove</button></div></div></div>';
+  openX=null;glowSheet(hasP?i.p:'',()=>openId===id); // before it shows, so a color found earlier is there from the start
   $('#scrim').hidden=false;sh.hidden=false;
   $('#eT').oninput=e=>{const v=e.target.value.trim();if(v)queuePatch(id,{t:v})};
   $('#eY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');queuePatch(id,{y:e.target.value})};
@@ -1236,7 +1272,7 @@ function openSheet(id){
       toast('Removed “'+copy.t+'”',async()=>{try{apply(await api('POST','/api/items',copy))}catch(err){oops(err)}})}catch(err){oops(err)}
   };
 }
-function closeSheet(){if(!openId)return;closeTV();flush();openId=null;$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';render();reelAuto()}
+function closeSheet(){if(!openId)return;closeTV();flush();openId=null;openX=null;setGlow('');$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';render();reelAuto()}
 
 // ----- trailer, where to watch and the cast: the laptop asks TMDB (only while smart search is on) -----
 const WIDE=matchMedia('(min-width:900px)'); // the details window's two-column layout
@@ -1261,17 +1297,17 @@ function wireExtras(title){
 const XC=new Map(); // what the laptop said this visit: title -> answer, so reopening one is instant
 async function loadExtras(url,k){
   const box=$('#eX'),cast=$('#eC');if(!box)return;
-  if(!SEARCH){box.innerHTML=LOCAL?'<p class="status"><button type="button" class="link" data-setup>Turn on smart search</button> to see trailers, where to watch and who\'s in it.</p>':'';cast.innerHTML='';return}
+  if(!SEARCH){box.innerHTML=LOCAL?'<p class="status"><button type="button" class="link" data-setup>Turn on smart search</button> to see trailers, where to watch and who\'s in it.</p>':'';cast.innerHTML='';feedCmp(null);return}
   let j=XC.get(k);
   if(!j){
     box.innerHTML='<p class="status">Finding the trailer and where to watch…</p>';
     try{j=await api('GET',url)}
-    catch(e){if(box.isConnected&&e.message!=='signin')box.innerHTML='<p class="status">'+esc(offline?'Can\'t reach the laptop for the trailer.':e.message)+'</p>';return}
+    catch(e){if(box.isConnected&&e.message!=='signin'){box.innerHTML='<p class="status">'+esc(offline?'Can\'t reach the laptop for the trailer.':e.message)+'</p>';feedCmp({})}return} // no score, but still the link
     if(j.ready){if(XC.size>200)XC.clear();XC.set(k,j)}
   }
   if(!box.isConnected)return; // closed, or another title opened, while the laptop was asking
   if(!j.ready){SEARCH=false;loadExtras(url,k);return} // the key was taken out since signing in
-  box.innerHTML=extrasHTML(j.x||{});cast.innerHTML=castHTML((j.x||{}).cast);
+  box.innerHTML=extrasHTML(j.x||{});cast.innerHTML=castHTML((j.x||{}).cast);feedCmp(j.x||{});
 }
 function castHTML(c){
   if(!c||!c.length)return '';
@@ -1281,6 +1317,75 @@ function castHTML(c){
     const body=face+'<b>'+esc(a.n)+'</b>'+(a.c?'<small>'+esc(a.c)+'</small>':'');
     return id>0?'<a class="act" href="https://www.themoviedb.org/person/'+id+'" target="_blank" rel="noopener noreferrer">'+body+'</a>':'<span class="act">'+body+'</span>';
   }).join('')+'</div>';
+}
+
+// ----- how the crew's rating compares: TMDB's users (from the extras), and the film on Letterboxd -----
+let openX=null; // the open title's extras, once the laptop has them
+function feedCmp(x){if(byId(openId)){openX=x;renderCmp()}} // a title on the list, not a pick's preview
+function lbLink(i,x){ // Letterboxd has films, not series; it finds a film by its TMDB id
+  const tm=(x&&x.tm)||i.tm||'',m=/^movie\/(\d+)$/.exec(tm);
+  if(m)return 'https://letterboxd.com/tmdb/'+m[1]+'/';
+  if(i.k!=='movie'||/^tv\//.test(tm))return '';
+  return 'https://letterboxd.com/search/films/'+encodeURIComponent((i.t+' '+(i.y||'')).trim())+'/';
+}
+function cmpHTML(i,x){
+  const lb=lbLink(i,x),s=x&&x.votes>=20?x.score:0; // out of 10, like the crew's stars; a score from a handful of votes says little
+  let h='';
+  if(s){
+    const n=nRated(i),a=TEN(avg(i)),d=a-s,ppl=x.votes.toLocaleString('en-US')+' people on TMDB';
+    const row=(who,v,cls,tip)=>'<div class="cb'+cls+'" title="'+esc(tip)+'"><span>'+who+'</span><i aria-hidden="true"><b style="width:'+(v*10).toFixed(1)+'%"></b></i><em>'+(v?v.toFixed(1):'–')+'</em></div>';
+    h='<h4>Crew vs. TMDB</h4>'+row('Crew',a,'',avgText(i))+row('TMDB',s,' tm','TMDB: '+s.toFixed(1)+' out of 10 from '+x.votes.toLocaleString('en-US')+' people')+
+      '<p class="cmpt">'+(!n?'Rate it to see how the crew compares with '+ppl+'.':Math.abs(d)<.5?'Right in line with '+ppl+'.':
+      'The crew rates it '+Math.abs(d).toFixed(1)+' stars '+(d>0?'higher':'lower')+' than '+ppl+'.')+'</p>';
+  }
+  if(lb)h+='<a class="lbx" href="'+esc(lb)+'" target="_blank" rel="noopener noreferrer">See it on Letterboxd <span aria-hidden="true">↗</span></a>';
+  return h;
+}
+function renderCmp(){
+  const e=openId&&$('#eCmp'),i=e&&byId(openId);if(!i)return;
+  if(SEARCH&&!openX&&!i.tm&&$('#eX .status'))return; // still asking the laptop: wait, so the link doesn't change under a finger
+  const h=cmpHTML(i,openX);if(e._h!==h){e._h=h;e.innerHTML=h}
+}
+
+// ----- the details window glows in its poster's color -----
+const GLOW=new Map(); // poster link -> its glow color, or '' when it has none the page can read
+function glowOf(src){
+  if(GLOW.has(src))return Promise.resolve(GLOW.get(src));
+  return new Promise(done=>{
+    const im=new Image(),end=c=>{if(GLOW.size>300)GLOW.clear();GLOW.set(src,c);done(c)};
+    im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
+    im.onload=()=>{let c='';try{c=hueOf(im)}catch(e){}end(c)}; // a site that doesn't allow reading its images: no color
+    im.onerror=()=>end('');
+    im.src=src;
+  });
+}
+// The poster's strongest color: of its bright, colorful pixels, the hue there's the most of. Greys
+// and near-black don't count, so a black-and-white poster keeps the usual gold.
+function hueOf(im){
+  const W=24,H=36,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,bins=Array.from({length:12},()=>[0,0,0,0]);
+  for(let k=0;k<d.length;k+=4){
+    const r=d[k],gr=d[k+1],b=d[k+2],mx=Math.max(r,gr,b),c=mx-Math.min(r,gr,b);
+    if(mx<40||c<26)continue; // too dark or too grey to glow
+    const hh=mx===r?((gr-b)/c+6)%6:mx===gr?(b-r)/c+2:(r-gr)/c+4,w=(c/255)*(c/255)*(mx/255),bin=bins[Math.floor(hh*2)%12];
+    bin[0]+=r*w;bin[1]+=gr*w;bin[2]+=b*w;bin[3]+=w;
+  }
+  let best=null,top=0;
+  bins.forEach((b,k)=>{const t=b[3]+(bins[(k+11)%12][3]+bins[(k+1)%12][3])/2;if(t>top){top=t;best=b}});
+  if(!best||best[3]<W*H*.0015)return '';
+  const [h,sat,l]=toHSL(best[0]/best[3],best[1]/best[3],best[2]/best[3]); // as a glow on the dark window: colorful, and bright enough to see
+  return 'hsl('+Math.round(h)+','+Math.round(Math.max(sat,.62)*100)+'%,'+Math.round(Math.min(.66,Math.max(.56,l))*100)+'%)';
+}
+function toHSL(r,g,b){
+  r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,c=mx-mn;
+  if(!c)return [0,0,l];
+  return [60*(mx===r?((g-b)/c+6)%6:mx===g?(b-r)/c+2:(r-g)/c+4),c/(1-Math.abs(2*l-1)),l];
+}
+function setGlow(c){[$('#sheet'),$('#scrim')].forEach(e=>{if(c){e.style.setProperty('--gc',c);e.style.setProperty('--gt',c)}else{e.style.removeProperty('--gc');e.style.removeProperty('--gt')}})}
+function glowSheet(src,still){ // still(): the same window is still open once the color is found
+  setGlow(src&&GLOW.get(src)||'');
+  if(src&&!GLOW.has(src))glowOf(src).then(c=>{if(c&&still())setGlow(c)}); // fades in from gold
 }
 function extrasHTML(x){
   const link=x.link?esc(x.link):'',out=' target="_blank" rel="noopener noreferrer"';
@@ -1363,6 +1468,7 @@ function openPick(p){
   (p.o?'<p class="blurb">'+esc(p.o)+'</p>':'')+
   '<div class="shc" id="eC"></div>'+
   '<div class="acts"><button class="btn" type="button" data-pkadd="'+esc(p.tm)+'">Add to Up next</button><button class="ghost" type="button" data-pkseen="'+esc(p.tm)+'">Seen it: add to Watched</button></div></div></div>';
+  glowSheet(p.p||'',()=>openId==='pick'&&pk.open===p);
   $('#scrim').hidden=false;sh.hidden=false;
   sh.querySelector('[data-close]').onclick=closeSheet;
   sh.querySelector('.shp').addEventListener('error',noPoster,true);

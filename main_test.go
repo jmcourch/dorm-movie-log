@@ -90,7 +90,7 @@ func fakeTMDB(t *testing.T) func() int64 {
 			if q.Get("append_to_response") == "videos,watch/providers,credits" {
 				extras = heatExtras
 			}
-			w.Write([]byte(`{"id":949,"runtime":170,"overview":"  A group of high-end professional thieves\r\n\r\nstart to feel the heat. ","genres":[{"id":80,"name":"Crime"},{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]` + extras + `}`))
+			w.Write([]byte(`{"id":949,"runtime":170,"vote_average":7.946,"vote_count":7123,"overview":"  A group of high-end professional thieves\r\n\r\nstart to feel the heat. ","genres":[{"id":80,"name":"Crime"},{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]` + extras + `}`))
 		case "/tv/114410": // no trailer, and streaming only outside the US
 			cast := ""
 			if q.Get("append_to_response") == "videos,watch/providers,aggregate_credits" {
@@ -170,6 +170,7 @@ func TestTMDBExtras(t *testing.T) {
 	face := func(f string) string { return "https://image.tmdb.org/t/p/w185/" + f }
 	x, err := tmdbExtras("good", "movie/949")
 	want := Extras{
+		TM: "movie/949", Score: 7.9, Votes: 7123, // TMDB's users, rounded to one decimal
 		Trailer: "bbbbbbbbbbb", TName: "Official Trailer",
 		Link:   "https://www.themoviedb.org/movie/949-heat/watch?locale=US",
 		Stream: []Provider{{"Netflix", logo("nf.jpg")}, {"Max", logo("max.jpg")}},
@@ -185,6 +186,7 @@ func TestTMDBExtras(t *testing.T) {
 		t.Errorf("movie: got %+v, %v; want %+v", x, err, want)
 	}
 	show := noExtras()
+	show.TM = "tv/114410" // found: its cast, but no votes, trailer or US services
 	show.Cast = []Actor{{21, "Kikunosuke Toya", "Denji", face("kt.jpg")}, {22, "Fairouz Ai", "Power", ""}, {20, "Guest Star", "Zombie", ""}}
 	if x, err := tmdbExtras("good", "tv/114410"); err != nil || !reflect.DeepEqual(x, show) {
 		t.Errorf("show with nothing in the US: got %+v, %v; want %+v", x, err, show)
@@ -224,7 +226,7 @@ func TestExtrasHandler(t *testing.T) {
 	st.TMDB = "good"
 	code, body := get("1")
 	x, _ := body["x"].(map[string]any)
-	if code != 200 || body["ready"] != true || x["trailer"] != "bbbbbbbbbbb" {
+	if code != 200 || body["ready"] != true || x["trailer"] != "bbbbbbbbbbb" || x["tm"] != "movie/949" || x["score"] != 7.9 {
 		t.Errorf("found by search: got %d %v", code, body)
 	}
 	before := calls()
