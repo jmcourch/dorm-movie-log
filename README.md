@@ -13,13 +13,14 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 ## How it's built
 
 - `main.go` — Go web server, standard library only. Serves the page and a small JSON API, stores data in one JSON file.
+- `tailscale.go` — "friends from anywhere": the app joins Tailscale itself (via [`tsnet`](https://tailscale.com/kb/1244/tsnet)) as a machine called `dorm-movie-log` and serves the same site there on port 80, for when campus Wi-Fi blocks phones from reaching the laptop. Off until turned on from the laptop. The only non-standard-library code.
 - `web/index.html` — the whole front end (HTML, CSS, JS in one file), embedded into the exe at build time.
 - `msg_windows.go` / `msg_other.go` — error message box on Windows, console print elsewhere.
-- `build/installer.nsi` — NSIS script for the Windows installer (Program Files install, Startup shortcut with `-background`, firewall rule for port 8080, uninstaller).
+- `build/installer.nsi` — NSIS script for the Windows installer (Program Files install, Startup shortcut with `-background`, firewall rules for port 8080 and for Tailscale's UDP traffic, uninstaller).
 
 ## Build
 
-Requires [Go](https://go.dev/dl/) 1.22+ and, for the installer, [NSIS](https://nsis.sourceforge.io/).
+Requires [Go](https://go.dev/dl/) 1.27.4+ (Tailscale's library needs it) and, for the installer, [NSIS](https://nsis.sourceforge.io/).
 
 ```powershell
 # Windows app (no console window)
@@ -29,20 +30,24 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o build/DormMovieLog.exe .
 makensis build/installer.nsi
 ```
 
-Run locally for development (opens the browser, uses a data folder you choose):
+Run locally for development (opens the browser, uses a data folder you choose). Build to a fixed path rather than `go run`, which makes a new exe in a temp folder each time, so Windows Firewall asks again on every run:
 
 ```powershell
-go run . -data .\devdata
+go build -o build/dml-dev.exe .; if ($?) { build/dml-dev.exe -data .\devdata }
 ```
 
 ## API
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/session` | who you are (`user` empty if signed out), crew list, LAN URLs |
+| GET | `/api/session` | who you are (`user` empty if signed out), crew list, LAN URLs, Tailscale URLs (`ts`) |
 | POST | `/api/login` | `{user, pass}` |
 | POST | `/api/logout` | forgets this device |
 | GET | `/api/items?since=rev` | list (or `{same:true}` if unchanged) |
 | POST | `/api/items` | add `{t, y, k, l}` (title, year, movie/show, watched/next) |
 | PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (1–5, 0 clears) for the signed-in user |
 | DELETE | `/api/items/{id}` | remove |
+| GET | `/api/search?q=` | smart search suggestions from TMDB (`ready:false` until a key is set) |
+| POST | `/api/tmdb` | `{key}`: save the TMDB key (laptop only) |
+| GET | `/api/tailscale` | friends-from-anywhere status: `off`, `starting`, `login` (+`auth` link), `approve`, `on` (+`urls`), `error` (laptop only) |
+| POST | `/api/tailscale` | `{on}`: turn it on or off (laptop only) |

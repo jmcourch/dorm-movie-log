@@ -11,6 +11,8 @@ Opening it
   - It also starts quietly every time Windows starts (no window pops up).
   - Friends on the same Wi-Fi: the page shows the address to give them at the
     bottom, something like http://192.168.1.23:8080
+  - Friends anywhere else, or if the Wi-Fi blocks them: see "Friends from
+    anywhere" below.
 
 Signing in
   Pick your name, password 1234. The site remembers each device (by its
@@ -33,10 +35,27 @@ Posters and smart search
   on this laptop: click "Turn on smart search" at the bottom of the page and
   follow the steps. Without it, typing a name and pressing Enter still works.
 
+Friends from anywhere (when the Wi-Fi blocks them)
+  Campus Wi-Fi often won't let phones reach the laptop. Tailscale (free) gets
+  around that, and it also works off campus. It's built into this app, so the
+  laptop needs nothing else.
+  1. On this laptop, click "Let friends connect from anywhere" at the bottom
+     of the page, then "Turn on".
+  2. Click "Sign in to Tailscale" and sign in (or make a free account).
+  3. The page then shows the addresses to give friends. In the Tailscale
+     admin console, find "dorm-movie-log", open its ... menu, choose Share,
+     and send each friend the invite link.
+  4. Each friend installs the Tailscale app (App Store, Google Play or
+     tailscale.com/download), signs in, opens the invite, and then opens
+     the address with Tailscale switched on.
+  Tip: in the same ... menu, choose "Disable key expiry" so the laptop isn't
+  signed out of Tailscale every few months.
+
 Where your data lives
   %LOCALAPPDATA%\DormMovieLog\data.json   (the list)
   %LOCALAPPDATA%\DormMovieLog\data.json.bak  (previous save)
   %LOCALAPPDATA%\DormMovieLog\server.log  (who added/removed what)
+  %LOCALAPPDATA%\DormMovieLog\tailscale\  (Tailscale sign-in, if turned on)
   Paste %LOCALAPPDATA%\DormMovieLog into File Explorer's address bar to find
   it. Copy data.json somewhere safe now and then as a backup.
   Uninstalling keeps your data.
@@ -44,10 +63,11 @@ Where your data lives
 If friends can't connect
   - The laptop has to be on and awake (closing the lid usually sleeps it).
   - Campus Wi-Fi often blocks devices from talking to each other. If that's
-    the case, connect everyone to one phone's hotspot, or install Tailscale
-    (free) on all the devices and use the laptop's Tailscale address.
-  - The installer adds a Windows Firewall rule for port 8080. If you use a
-    different antivirus/firewall, allow DormMovieLog.exe there too.
+    the case, turn on "Friends from anywhere" (above), or connect everyone to
+    one phone's hotspot.
+  - The installer adds Windows Firewall rules for port 8080 and Tailscale.
+    If you use a different antivirus/firewall, allow DormMovieLog.exe there
+    too.
 
 Stopping it
   Task Manager > Details > DormMovieLog.exe > End task. To stop it starting

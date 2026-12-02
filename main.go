@@ -63,6 +63,8 @@ type Store struct {
 	Tokens map[string]string `json:"tokens"` // browser cookies: token -> name
 	// TMDB API key or read access token for smart search; never sent to browsers
 	TMDB string `json:"tmdb,omitempty"`
+	// let friends connect over Tailscale (see tailscale.go); turned on from the laptop
+	TS bool `json:"ts,omitempty"`
 }
 
 var (
@@ -575,7 +577,7 @@ func sessionInfo(r *http.Request, user string) map[string]any {
 	mu.Lock()
 	search := st.TMDB != ""
 	mu.Unlock()
-	return map[string]any{"user": user, "crew": crew, "lan": lanURLs(), "search": search, "local": clientIP(r) == "127.0.0.1"}
+	return map[string]any{"user": user, "crew": crew, "lan": lanURLs(), "ts": tsURLs(), "search": search, "local": clientIP(r) == "127.0.0.1"}
 }
 
 func session(w http.ResponseWriter, r *http.Request) {
@@ -629,13 +631,21 @@ func search(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ready": true, "results": hits})
 }
 
-// setTMDB saves the smart search key. Only allowed from the laptop itself.
-func setTMDB(w http.ResponseWriter, r *http.Request) {
+// laptopOnly allows settings that only Jacob's laptop itself may change (signed in, from 127.0.0.1).
+func laptopOnly(w http.ResponseWriter, r *http.Request) bool {
 	if _, _, ok := signedIn(w, r); !ok {
-		return
+		return false
 	}
 	if clientIP(r) != "127.0.0.1" {
 		fail(w, 403, "Set this up on Jacob's laptop itself")
+		return false
+	}
+	return true
+}
+
+// setTMDB saves the smart search key. Only allowed from the laptop itself.
+func setTMDB(w http.ResponseWriter, r *http.Request) {
+	if !laptopOnly(w, r) {
 		return
 	}
 	var in struct{ Key string }
@@ -962,6 +972,8 @@ func main() {
 	mux.HandleFunc("DELETE /api/items/{id}", authed(deleteItem))
 	mux.HandleFunc("GET /api/search", search)
 	mux.HandleFunc("POST /api/tmdb", setTMDB)
+	mux.HandleFunc("GET /api/tailscale", tailscaleInfo)
+	mux.HandleFunc("POST /api/tailscale", setTailscale)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
@@ -975,6 +987,8 @@ func main() {
 		os.Exit(1)
 	}
 	log.Printf("%s running on %s (friends: %v), data in %s", appName, local, lanURLs(), dataPath)
+	appHandler = mux
+	go tsSync() // joins Tailscale if it was turned on
 	if !*background {
 		go func() { time.Sleep(400 * time.Millisecond); openBrowser(local) }()
 	}

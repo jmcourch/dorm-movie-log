@@ -55,6 +55,9 @@ Section "Install"
   ; Let friends on the network reach port 8080
   nsExec::Exec 'netsh advfirewall firewall delete rule name="${APP}"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="${APP}" dir=in action=allow program="$INSTDIR\${EXE}" protocol=TCP localport=8080 profile=any enable=yes'
+  ; Tailscale's connections (UDP), so turning on "friends from anywhere" doesn't pop up a firewall prompt
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="${APP} (Tailscale)"'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="${APP} (Tailscale)" dir=in action=allow program="$INSTDIR\${EXE}" protocol=UDP profile=any enable=yes'
 
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "${APP}"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -78,6 +81,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   nsExec::Exec 'netsh advfirewall firewall delete rule name="${APP}"'
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="${APP} (Tailscale)"'
   DeleteRegKey HKLM "${UNKEY}"
   ; Your list in %LOCALAPPDATA%\DormMovieLog is kept on purpose.
 SectionEnd
