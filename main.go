@@ -107,32 +107,10 @@ var (
 
 // ---------- storage ----------
 
-func seed() Store {
-	type s struct{ t, y, k, l string }
-	list := []s{
-		{"Spider-Man", "2002", "movie", "watched"}, {"Spider-Man 2", "2004", "movie", "watched"},
-		{"Spider-Man 3", "2007", "movie", "watched"}, {"The Amazing Spider-Man", "2012", "movie", "watched"},
-		{"The Amazing Spider-Man 2", "2014", "movie", "watched"}, {"Spider-Man: Homecoming", "2017", "movie", "watched"},
-		{"Spider-Man: Into the Spider-Verse", "2018", "movie", "watched"}, {"Spider-Man: Far From Home", "2019", "movie", "watched"},
-		{"Spider-Man: No Way Home", "2021", "movie", "watched"}, {"Spider-Man: Across the Spider-Verse", "2023", "movie", "watched"},
-		{"Creed", "2015", "movie", "watched"}, {"Creed II", "2018", "movie", "watched"}, {"Creed III", "2023", "movie", "watched"},
-		{"Rocky", "1976", "movie", "watched"}, {"Scooby-Doo", "2002", "movie", "watched"}, {"Shutter Island", "2010", "movie", "watched"},
-		{"Heat", "1995", "movie", "watched"}, {"Pulp Fiction", "1994", "movie", "watched"}, {"The Thing", "1982", "movie", "watched"},
-		{"Hellraiser", "1987", "movie", "watched"}, {"Chainsaw Man – The Movie: Reze Arc", "2025", "movie", "watched"},
-		{"Chainsaw Man (the series)", "2022", "show", "watched"}, {"Eyes Wide Shut", "1999", "movie", "watched"},
-		{"End of Watch", "2012", "movie", "watched"}, {"Top Gun: Maverick", "2022", "movie", "watched"},
-		{"Zodiac", "2007", "movie", "watched"}, {"Jarhead", "2005", "movie", "watched"}, {"True Detective", "2014", "show", "watched"},
-		{"Obsession", "", "movie", "watched"}, {"Forrest Gump", "1994", "movie", "watched"}, {"Good Will Hunting", "1997", "movie", "watched"},
-		{"Guardians of the Galaxy", "2014", "movie", "watched"},
-		{"No Country for Old Men", "2007", "movie", "next"}, {"Baby Driver", "2017", "movie", "next"},
-	}
-	out := Store{IPs: map[string]string{}, Tokens: map[string]string{}, Rev: 1}
-	now := time.Now().Unix()
-	for _, x := range list {
-		out.Seq++
-		out.Items = append(out.Items, Item{ID: fmt.Sprintf("m%d", out.Seq), T: x.t, Y: x.y, K: x.k, L: x.l, R: map[string]float64{}, At: now})
-	}
-	return out
+// newStore is the list a new install starts with: empty, for the crew to fill in. It's only used when
+// there's no data.json and nothing to recover one from (see load): a list that exists is never replaced.
+func newStore() Store {
+	return Store{Items: []Item{}, IPs: map[string]string{}, Tokens: map[string]string{}, Rev: 1}
 }
 
 func load() {
@@ -140,7 +118,7 @@ func load() {
 	if errors.Is(err, os.ErrNotExist) {
 		// A save cut off between its two renames (the app killed right then) leaves no data.json,
 		// but the new copy is complete in .tmp and the one before in .bak: use those before
-		// starting over with the sample list.
+		// starting over with an empty list.
 		for _, p := range []string{dataPath + ".tmp", dataPath + ".bak"} {
 			if b, err := os.ReadFile(p); err == nil && json.Unmarshal(b, &st) == nil && st.Rev > 0 {
 				log.Printf("data.json missing, recovered from %s", filepath.Base(p))
@@ -150,7 +128,7 @@ func load() {
 			}
 			st = Store{}
 		}
-		st = seed()
+		st = newStore()
 		saveLocked()
 		return
 	}
@@ -167,11 +145,14 @@ func load() {
 		saveLocked()
 		return
 	}
-	st = seed()
+	st = newStore() // the damaged file is kept as data.json.broken-*
 	saveLocked()
 }
 
 func fix() {
+	if st.Items == nil { // "items": null, or none at all
+		st.Items = []Item{}
+	}
 	if st.IPs == nil {
 		st.IPs = map[string]string{}
 	}

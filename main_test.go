@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -705,5 +706,80 @@ func TestOnline(t *testing.T) {
 	logout(httptest.NewRecorder(), r)
 	if _, ok := seenAt["Owen"]; ok {
 		t.Error("signing out should take Owen off the list")
+	}
+}
+
+// A list that's there is always the one used: a new install starts empty only when there's no
+// data.json and nothing to recover one from, and a damaged file is kept, never thrown away.
+func TestLoadKeepsTheList(t *testing.T) {
+	oldSt, oldPath := st, dataPath
+	t.Cleanup(func() { st, dataPath = oldSt, oldPath })
+	list := func(rev int64, titles ...string) string {
+		s := Store{Rev: rev, Seq: len(titles), IPs: map[string]string{}, Tokens: map[string]string{}}
+		for i, t := range titles {
+			s.Items = append(s.Items, Item{ID: fmt.Sprintf("m%d", i+1), T: t, K: "movie", L: "watched", R: map[string]float64{"Jake": 4}})
+		}
+		b, _ := json.Marshal(s)
+		return string(b)
+	}
+	titles := func() (out []string) {
+		for _, it := range st.Items {
+			out = append(out, it.T)
+		}
+		return out
+	}
+	cases := []struct {
+		name               string
+		data, bak, tmp     string // "" = no such file
+		want               []string
+		keepsBroken, empty bool
+	}{
+		{"the list that's there", list(9, "Heat", "Zodiac"), list(8, "Heat"), "", []string{"Heat", "Zodiac"}, false, false},
+		{"brand new install", "", "", "", nil, false, true},
+		{"no data.json, but its backup", "", list(8, "Heat"), "", []string{"Heat"}, false, false},
+		{"no data.json, but a finished save", "", list(8, "Heat"), list(9, "Heat", "Zodiac"), []string{"Heat", "Zodiac"}, false, false},
+		{"damaged, with a backup", "{not json", list(8, "Heat"), "", []string{"Heat"}, true, false},
+		{"damaged, and no backup", "{not json", "", "", nil, true, true},
+	}
+	for _, c := range cases {
+		dir := t.TempDir()
+		dataPath = filepath.Join(dir, "data.json")
+		for p, body := range map[string]string{dataPath: c.data, dataPath + ".bak": c.bak, dataPath + ".tmp": c.tmp} {
+			if body != "" {
+				if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		st = Store{}
+		load()
+		if got := titles(); !reflect.DeepEqual(got, c.want) || st.Items == nil {
+			t.Errorf("%s: got %q (nil: %v), want %q", c.name, got, st.Items == nil, c.want)
+		}
+		if c.want != nil && st.Items[0].R["Jake"] != 4 {
+			t.Errorf("%s: the ratings didn't come along: %+v", c.name, st.Items[0])
+		}
+		broken, _ := filepath.Glob(dataPath + ".broken-*")
+		if c.keepsBroken != (len(broken) == 1) {
+			t.Errorf("%s: damaged copies kept: %v", c.name, broken)
+		}
+		if c.empty { // and it's saved as an empty list, not as nothing
+			if b, err := os.ReadFile(dataPath); err != nil || !strings.Contains(string(b), `"items": []`) {
+				t.Errorf("%s: saved %q, %v", c.name, b, err)
+			}
+		}
+	}
+	// The list that's there isn't touched by loading it, not even rewritten.
+	dir := t.TempDir()
+	dataPath = filepath.Join(dir, "data.json")
+	mine := list(9, "Heat", "Zodiac")
+	os.WriteFile(dataPath, []byte(mine), 0o600)
+	st = Store{}
+	load()
+	if b, _ := os.ReadFile(dataPath); string(b) != mine {
+		t.Errorf("loading rewrote the list: %s", b)
+	}
+	if _, err := os.Stat(dataPath + ".bak"); err == nil {
+		t.Error("loading made a backup, so it saved")
 	}
 }

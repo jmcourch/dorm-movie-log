@@ -34,6 +34,8 @@ Running it for your own friends? Everything you'd want to change is in one text 
 
 Delete the file to go back to the defaults. A development build keeps its own copy in its `-data` folder.
 
+A new install starts with an empty list: add what you've watched, or what's up next, and the poster reel, Spin for tonight and Crew Wrapped fill in as you go.
+
 ## How it's built
 
 - `main.go` — Go web server, standard library only. Serves the page (compressed, and kept by browsers until the laptop is updated) and a small JSON API, stores data in one JSON file.
