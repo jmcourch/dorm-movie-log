@@ -31,7 +31,9 @@ Ratings
   Tap your own rating again to take it away. The badge shows the crew's
   average out of 10 and how many of you rated it. Ratings from before the
   switch to 10 stars count double: 4 stars became 8.
-  "Top rated" in the sort menu puts the best ones first.
+  "Top rated" in the sort menu puts the best ones first. With smart search
+  on (below), a title nobody has rated yet goes by TMDB users' score.
+  "Not rated by you" puts the ones you still haven't rated first.
 
 The poster reel and Spin for tonight
   The posters at the top turn by themselves. Drag or swipe them, tap a

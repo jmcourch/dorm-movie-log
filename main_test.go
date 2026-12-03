@@ -2,11 +2,13 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -96,6 +98,8 @@ func fakeTMDB(t *testing.T) func() int64 {
 				extras = heatExtras
 			}
 			w.Write([]byte(`{"id":949,"runtime":170,"vote_average":7.946,"vote_count":7123,"overview":"  A group of high-end professional thieves\r\n\r\nstart to feel the heat. ","genres":[{"id":80,"name":"Crime"},{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]` + extras + `}`))
+		case "/movie/2": // too few votes for a score to mean much
+			w.Write([]byte(`{"id":2,"runtime":95,"vote_average":9.5,"vote_count":4,"overview":"Hardly anyone saw it.","genres":[{"id":35,"name":"Comedy"}]}`))
 		case "/tv/114410": // no trailer, and streaming only outside the US
 			cast := ""
 			if q.Get("append_to_response") == "videos,watch/providers,aggregate_credits" {
@@ -120,25 +124,26 @@ func fakeTMDB(t *testing.T) func() int64 {
 func TestTMDBInfo(t *testing.T) {
 	fakeTMDB(t)
 	const heat = "A group of high-end professional thieves start to feel the heat." // tidied into one line
+	// the score is TMDB's 7.946, to one decimal
+	heatInfo := titleInfo{"Crime,Drama,Thriller", 170, heat, 7.9}
 	cases := []struct {
 		name, key string
 		it        Item
-		g         string
-		rt        int
-		o         string
+		want      titleInfo
 		err       error
 	}{
-		{"movie found by search", "good", Item{T: "Heat", Y: "1995", K: "movie"}, "Crime,Drama,Thriller", 170, heat, nil},
-		{"movie by its TMDB id", "eyJgood", Item{T: "anything", K: "movie", TM: "movie/949"}, "Crime,Drama,Thriller", 170, heat, nil},
-		{"show: genres but no runtime or blurb", "good", Item{T: "Chainsaw Man (the series)", Y: "2022", K: "show"}, "Animation,Action & Adventure", 0, "", nil},
-		{"unknown title", "good", Item{T: "Nothing Like It", Y: "2001", K: "movie"}, "", 0, "", nil},
-		{"id TMDB doesn't have", "good", Item{T: "Gone", K: "movie", TM: "movie/1"}, "", 0, "", nil},
-		{"key no longer accepted", "bad", Item{T: "Heat", Y: "1995", K: "movie"}, "", 0, "", errBadKey},
+		{"movie found by search", "good", Item{T: "Heat", Y: "1995", K: "movie"}, heatInfo, nil},
+		{"movie by its TMDB id", "eyJgood", Item{T: "anything", K: "movie", TM: "movie/949"}, heatInfo, nil},
+		{"show: genres but no runtime, blurb or votes", "good", Item{T: "Chainsaw Man (the series)", Y: "2022", K: "show"}, titleInfo{G: "Animation,Action & Adventure"}, nil},
+		{"score from 4 votes isn't kept", "good", Item{T: "Obscure", K: "movie", TM: "movie/2"}, titleInfo{"Comedy", 95, "Hardly anyone saw it.", 0}, nil},
+		{"unknown title", "good", Item{T: "Nothing Like It", Y: "2001", K: "movie"}, titleInfo{}, nil},
+		{"id TMDB doesn't have", "good", Item{T: "Gone", K: "movie", TM: "movie/1"}, titleInfo{}, nil},
+		{"key no longer accepted", "bad", Item{T: "Heat", Y: "1995", K: "movie"}, titleInfo{}, errBadKey},
 	}
 	for _, c := range cases {
-		g, rt, o, err := tmdbInfo(c.key, c.it)
-		if g != c.g || rt != c.rt || o != c.o || err != c.err {
-			t.Errorf("%s: got %q, %d, %q, %v; want %q, %d, %q, %v", c.name, g, rt, o, err, c.g, c.rt, c.o, c.err)
+		info, err := tmdbInfo(c.key, c.it)
+		if info != c.want || err != c.err {
+			t.Errorf("%s: got %+v, %v; want %+v, %v", c.name, info, err, c.want, c.err)
 		}
 	}
 }
@@ -554,5 +559,100 @@ func TestRatings(t *testing.T) {
 	load() // and it all reads back
 	if r := st.Items[0].R; r["Jake"] != 4 || r["Owen"] != 2 || len(r) != 2 {
 		t.Errorf("after reloading: %v", r)
+	}
+}
+
+// gunzip undoes gzip, failing the test if the body isn't gzip.
+func gunzip(t *testing.T, b []byte) []byte {
+	t.Helper()
+	zr, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		t.Fatalf("not gzip: %v", err)
+	}
+	out, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatalf("bad gzip: %v", err)
+	}
+	return out
+}
+
+func TestTakesGzip(t *testing.T) {
+	cases := map[string]bool{
+		"gzip, deflate, br, zstd": true, "GZIP": true, "deflate, gzip;q=0.5": true, "gzip; q=1.0": true,
+		"": false, "br": false, "x-gzip": false, "gzip;q=0": false, "gzip; q=0.000": false,
+	}
+	for ae, want := range cases {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("Accept-Encoding", ae)
+		if got := takesGzip(r); got != want {
+			t.Errorf("takesGzip(%q) = %v, want %v", ae, got, want)
+		}
+	}
+}
+
+// The page goes out compressed, and a browser that already has this version gets "not modified".
+func TestServePage(t *testing.T) {
+	page := []byte(strings.Repeat("<p>Movie night: Heat, then Collateral.</p>\n", 300))
+	h := servePage(page, "v1")
+	get := func(header ...string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/", nil)
+		for i := 0; i+1 < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
+		w := httptest.NewRecorder()
+		h(w, r)
+		return w
+	}
+	w := get("Accept-Encoding", "gzip, deflate, br")
+	if w.Code != 200 || w.Header().Get("Content-Encoding") != "gzip" || w.Header().Get("ETag") != `W/"v1"` ||
+		w.Header().Get("Cache-Control") != "no-cache" || w.Body.Len() >= len(page)/4 {
+		t.Fatalf("gzip: got %d, %v, %d bytes", w.Code, w.Header(), w.Body.Len())
+	}
+	if !bytes.Equal(gunzip(t, w.Body.Bytes()), page) {
+		t.Error("gzip: the page doesn't come back the same")
+	}
+	for _, ae := range []string{"", "gzip;q=0"} {
+		if w := get("Accept-Encoding", ae); w.Code != 200 || w.Header().Get("Content-Encoding") != "" || !bytes.Equal(w.Body.Bytes(), page) {
+			t.Errorf("plain for %q: got %d, %v", ae, w.Code, w.Header())
+		}
+	}
+	for inm, want := range map[string]int{`W/"v1"`: 304, `"v1"`: 304, `"v0", W/"v1"`: 304, "*": 304, `W/"v0"`: 200, `W/"v10"`: 200} {
+		w := get("If-None-Match", inm, "Accept-Encoding", "gzip")
+		if w.Code != want || want == 304 && w.Body.Len() != 0 {
+			t.Errorf("If-None-Match %s: got %d with %d bytes, want %d", inm, w.Code, w.Body.Len(), want)
+		}
+	}
+}
+
+// Bigger answers go out compressed; the poll's short "nothing changed" doesn't.
+func TestWriteJSONGzip(t *testing.T) {
+	big := map[string]string{"t": strings.Repeat("Heat ", 400)}
+	h := compressing(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/big" {
+			writeJSON(w, 200, big)
+		} else {
+			writeJSON(w, 200, map[string]any{"rev": 163, "same": true})
+		}
+	}))
+	for _, c := range []struct {
+		path, accept string
+		gz           bool
+	}{{"/big", "gzip, br", true}, {"/big", "", false}, {"/small", "gzip, br", false}} {
+		r := httptest.NewRequest("GET", c.path, nil)
+		r.Header.Set("Accept-Encoding", c.accept)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		body := w.Body.Bytes()
+		if gz := w.Header().Get("Content-Encoding") == "gzip"; gz != c.gz {
+			t.Errorf("%s with %q: gzip %v, want %v", c.path, c.accept, gz, c.gz)
+			continue
+		}
+		if c.gz {
+			body = gunzip(t, body)
+		}
+		var v map[string]any
+		if err := json.Unmarshal(body, &v); err != nil || w.Header().Get("X-Page-Version") != pageVersion || w.Header().Get("Content-Type") != "application/json" {
+			t.Errorf("%s with %q: %v, %v", c.path, c.accept, err, w.Header())
+		}
 	}
 }

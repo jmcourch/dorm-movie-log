@@ -15,13 +15,14 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - More like this: with smart search on, the Up next tab suggests titles like the crew's favorites (watched, rated 7 of 10 stars or more) that aren't on the list yet, from TMDB's recommendations. Tap one for its blurb, trailer and cast, then add it to Up next (or to Watched, to rate it)
 - Crew vs. TMDB: with smart search on, a title's details put the crew's average next to TMDB users' score both out of 10, and a movie links to its Letterboxd page (Letterboxd has no open API, so the page links there rather than reading it)
 - The details window glows in its poster's own color (worked out in the page from the poster image; posters with no strong color keep the usual gold)
+- Sort by order added, A to Z, top rated (with smart search on, a title nobody has rated yet goes by TMDB users' score) or not rated by you (the ones you still need to rate come first)
 - Tickets or a poster wall; on a computer the page uses the full width (2–3 columns of tickets, a centred details dialog with a big poster)
 - Posters are kept on the laptop: each is downloaded once (shrunk if it's big) into `%LOCALAPPDATA%\DormMovieLog\posters`, so pages load them from the laptop instead of the internet, and browsers keep them for a year
 - Data stored in `%LOCALAPPDATA%\DormMovieLog\data.json` (previous save kept as `data.json.bak`)
 
 ## How it's built
 
-- `main.go` — Go web server, standard library only. Serves the page and a small JSON API, stores data in one JSON file.
+- `main.go` — Go web server, standard library only. Serves the page (compressed, and kept by browsers until the laptop is updated) and a small JSON API, stores data in one JSON file.
 - `tailscale.go` — "friends from anywhere": the app joins Tailscale itself (via [`tsnet`](https://tailscale.com/kb/1244/tsnet)) as a machine called `dorm-movie-log` and serves the same site there on port 80, for when campus Wi-Fi blocks phones from reaching the laptop. Off until turned on from the laptop. The only non-standard-library code.
 - `web/index.html` — the whole front end (HTML, CSS, JS in one file), embedded into the exe at build time.
 - `msg_windows.go` / `msg_other.go` — error message box on Windows, console print elsewhere.

@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"compress/gzip"
 	"crypto/rand"
 	"crypto/sha256"
 	"embed"
@@ -76,6 +77,10 @@ type Item struct {
 	// blurb: what it's about in a few sentences (TMDB's overview), looked up with the genres;
 	// "" = not looked up yet, "-" = none found
 	O string `json:"o,omitempty"`
+	// TMDB users' score out of 10, one decimal, looked up with the genres; 0 = not looked up yet,
+	// -1 = none (TMDB doesn't know it, or fewer than minVotes people rated it). Sorting by top rated
+	// ranks a title nobody in the crew has rated by it.
+	SC float64 `json:"sc,omitempty"`
 }
 
 type Store struct {
@@ -225,11 +230,94 @@ func userLocked(r *http.Request) string {
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Page-Version", pageVersion)
+	b, _ := json.Marshal(v)
+	b = append(b, '\n')
+	h := w.Header()
+	h.Set("Content-Type", "application/json")
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Page-Version", pageVersion)
+	if g, ok := w.(*gzipWriter); ok && g.ok && len(b) >= gzipMin {
+		var z bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&z, gzip.BestSpeed)
+		zw.Write(b)
+		zw.Close()
+		b = z.Bytes()
+		h.Set("Content-Encoding", "gzip")
+		h.Set("Vary", "Accept-Encoding")
+	}
 	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
+	w.Write(b)
+}
+
+// Answers of gzipMin bytes or more go out compressed to browsers that take gzip (all of them do): the list
+// is about 20 KB as JSON and 8 KB compressed, which counts on busy campus Wi-Fi and over Tailscale.
+// Short answers, like the poll's "nothing changed", aren't worth it.
+const gzipMin = 1024
+
+// gzipWriter carries whether the browser takes gzip to writeJSON.
+type gzipWriter struct {
+	http.ResponseWriter
+	ok bool
+}
+
+func (g *gzipWriter) Unwrap() http.ResponseWriter { return g.ResponseWriter }
+
+func compressing(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(&gzipWriter{w, takesGzip(r)}, r)
+	})
+}
+
+// takesGzip reports whether the request's Accept-Encoding lists gzip (and doesn't refuse it with q=0).
+func takesGzip(r *http.Request) bool {
+	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		name, params, _ := strings.Cut(part, ";")
+		if strings.EqualFold(strings.TrimSpace(name), "gzip") {
+			q := strings.ReplaceAll(params, " ", "")
+			return !strings.HasPrefix(q, "q=") || strings.Trim(q[2:], "0.") != ""
+		}
+	}
+	return false
+}
+
+// servePage sends the page. Browsers keep it and check back on each visit (no-cache with an ETag): until the
+// laptop is updated the answer is a tiny "not modified", and the page loads from the browser's copy.
+// It's compressed once, at start (about 145 KB down to 45 KB).
+func servePage(page []byte, version string) http.HandlerFunc {
+	var z bytes.Buffer
+	zw, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
+	zw.Write(page)
+	zw.Close()
+	gz, tag := z.Bytes(), `W/"`+version+`"`
+	return func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		h.Set("Cache-Control", "no-cache")
+		h.Set("ETag", tag)
+		h.Set("Vary", "Accept-Encoding")
+		if etagMatch(r.Header.Get("If-None-Match"), tag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		if takesGzip(r) {
+			h.Set("Content-Encoding", "gzip")
+			w.Write(gz)
+			return
+		}
+		w.Write(page)
+	}
+}
+
+// etagMatch reports whether an If-None-Match header names tag (the weak comparison that header uses).
+func etagMatch(header, tag string) bool {
+	tag = strings.TrimPrefix(tag, "W/")
+	for _, t := range strings.Split(header, ",") {
+		t = strings.TrimSpace(t)
+		if t == "*" || t != "" && strings.TrimPrefix(t, "W/") == tag {
+			return true
+		}
+	}
+	return false
 }
 
 func fail(w http.ResponseWriter, code int, msg string) {
@@ -779,36 +867,51 @@ func tmdbPoster(key, title, year, kind string) (string, error) {
 	return "https://image.tmdb.org/t/p/w342" + r.Poster, nil
 }
 
-// tmdbInfo looks up a title's genres ("Crime,Drama", "" when TMDB doesn't know it), its blurb
-// and, for a movie, its runtime in minutes: by its TMDB id when it was picked from smart search,
-// else by searching for it the way tmdbPoster does.
-func tmdbInfo(key string, it Item) (genres string, minutes int, blurb string, err error) {
+// titleInfo is what tmdbInfo finds out about a title (the zero value when TMDB doesn't know it).
+type titleInfo struct {
+	G  string  // genres, "Crime,Drama"
+	RT int     // runtime in minutes, movies only
+	O  string  // blurb
+	SC float64 // TMDB users' score out of 10, one decimal; 0 when fewer than minVotes rated it
+}
+
+// minVotes is how many of TMDB's users must have rated a title before their score is used: a score
+// from a handful of votes says little. The page uses the same number.
+const minVotes = 20
+
+// tmdbInfo looks up a title's genres, its blurb, TMDB users' score and, for a movie, its runtime:
+// by its TMDB id when it was picked from smart search, else by searching for it the way
+// tmdbPoster does.
+func tmdbInfo(key string, it Item) (titleInfo, error) {
+	var info titleInfo
 	id, err := tmdbID(key, it)
 	if err != nil || id == "" {
-		return "", 0, "", err
+		return info, err
 	}
 	res, err := tmdbGet(key, "/"+id, url.Values{"language": {"en-US"}})
 	if err != nil {
-		return "", 0, "", err
+		return info, err
 	}
 	defer res.Body.Close()
 	switch {
 	case res.StatusCode == 401:
-		return "", 0, "", errBadKey
+		return info, errBadKey
 	case res.StatusCode == 404:
-		return "", 0, "", nil
+		return info, nil
 	case res.StatusCode != 200:
-		return "", 0, "", fmt.Errorf("tmdb: %s", res.Status)
+		return info, fmt.Errorf("tmdb: %s", res.Status)
 	}
 	var out struct {
-		Runtime  int    `json:"runtime"`
-		Overview string `json:"overview"`
-		Genres   []struct {
+		Runtime     int     `json:"runtime"`
+		Overview    string  `json:"overview"`
+		VoteAverage float64 `json:"vote_average"`
+		VoteCount   int     `json:"vote_count"`
+		Genres      []struct {
 			Name string `json:"name"`
 		} `json:"genres"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&out); err != nil {
-		return "", 0, "", err
+		return info, err
 	}
 	var names []string
 	for _, g := range out.Genres {
@@ -816,10 +919,14 @@ func tmdbInfo(key string, it Item) (genres string, minutes int, blurb string, er
 			names = append(names, n)
 		}
 	}
+	info.G, info.O = strings.Join(names, ","), shortBlurb(out.Overview, 600)
 	if strings.HasPrefix(id, "movie/") && out.Runtime > 0 && out.Runtime < 1000 {
-		minutes = out.Runtime
+		info.RT = out.Runtime
 	}
-	return strings.Join(names, ","), minutes, shortBlurb(out.Overview, 600), nil
+	if out.VoteCount >= minVotes && out.VoteAverage > 0 && out.VoteAverage <= 10 {
+		info.SC = math.Round(out.VoteAverage*10) / 10
+	}
+	return info, nil
 }
 
 // shortBlurb tidies an overview into one paragraph of at most max characters, cut between words.
@@ -1337,7 +1444,7 @@ func picks(w http.ResponseWriter, r *http.Request) {
 }
 
 // posterWorker fills in posters and keeps a copy of each on the laptop, then (while a TMDB key is
-// set) looks up genres, runtimes and blurbs, one title at a time. With nothing to look up it waits for posterWake, so it costs nothing while the
+// set) looks up genres, runtimes, blurbs and scores, one title at a time. With nothing to look up it waits for posterWake, so it costs nothing while the
 // list is done.
 func posterWorker() {
 	pause := 2 * time.Minute
@@ -1363,7 +1470,7 @@ func posterWorker() {
 		}
 		if job == "" && key != "" && key != badKey {
 			for _, x := range st.Items {
-				if x.G == "" || x.O == "" {
+				if needsInfo(x) {
 					it, job = x, "info"
 					break
 				}
@@ -1375,9 +1482,9 @@ func posterWorker() {
 			continue
 		}
 		var (
-			p, f, g, o string
-			rt         int
-			err        error
+			p, f string
+			info titleInfo
+			err  error
 		)
 		if job == "poster" {
 			p, err = findPoster(key, it.T, it.Y, it.K)
@@ -1385,7 +1492,7 @@ func posterWorker() {
 			if f, err = keepPoster(it.P); errors.Is(err, errNotImage) {
 				f, err = "-", nil // the page keeps loading it from its link
 			}
-		} else if g, rt, o, err = tmdbInfo(key, it); err == errBadKey {
+		} else if info, err = tmdbInfo(key, it); err == errBadKey {
 			log.Println("genre lookup: TMDB no longer accepts the key")
 			badKey = key
 			continue
@@ -1412,8 +1519,8 @@ func posterWorker() {
 				x.PF = f
 				changedLocked()
 			}
-			if job == "info" && same && x.TM == it.TM && (x.G == "" || x.O == "") {
-				x.G, x.RT, x.O = cmp.Or(g, "-"), rt, cmp.Or(o, "-")
+			if job == "info" && same && x.TM == it.TM && needsInfo(*x) {
+				x.G, x.RT, x.O, x.SC = cmp.Or(info.G, "-"), info.RT, cmp.Or(info.O, "-"), cmp.Or(info.SC, -1)
 				changedLocked()
 			}
 		}
@@ -1425,6 +1532,10 @@ func posterWorker() {
 		}
 	}
 }
+
+// needsInfo reports whether a title's genres, blurb or score haven't been looked up yet (titles
+// saved before scores were kept get them on the next pass).
+func needsInfo(x Item) bool { return x.G == "" || x.O == "" || x.SC == 0 }
 
 // ---------- handlers ----------
 
@@ -1620,9 +1731,9 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	if in.P != "-" && !okPoster(in.P) { // a smart-search pick brings its poster along
 		in.P = ""
 	}
-	// genres, runtime and blurb are looked up by the server, never taken from a browser, and the
-	// laptop keeps its own copy of the poster (one it kept before is found again)
-	in.G, in.RT, in.O, in.PF = "", 0, "", ""
+	// genres, runtime, blurb and score are looked up by the server, never taken from a browser, and
+	// the laptop keeps its own copy of the poster (one it kept before is found again)
+	in.G, in.RT, in.O, in.SC, in.PF = "", 0, "", 0, ""
 	restore := okRestoreID(in.ID) && findLocked(in.ID) == -1 // undo of a delete keeps its details
 	if restore {
 		ratings := map[string]float64{}
@@ -1712,9 +1823,9 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		it.K = v
 	}
 	if before != it.T+"|"+it.Y+"|"+it.K {
-		it.P = ""                     // title, year or kind changed: look the poster up again
-		it.TM = ""                    // and it's no longer the exact TMDB pick
-		it.G, it.RT, it.O = "", 0, "" // and its genres, runtime and blurb may be different
+		it.P = ""                               // title, year or kind changed: look the poster up again
+		it.TM = ""                              // and it's no longer the exact TMDB pick
+		it.G, it.RT, it.O, it.SC = "", 0, "", 0 // and its genres, runtime, blurb and score may be different
 	}
 	if setPoster {
 		it.P = poster // "" searches again
@@ -1750,7 +1861,7 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		it.PF = "" // a new poster: keep a copy of that one instead
 	}
 	changedLocked()
-	if it.P == "" || it.PF == "" || it.G == "" || it.O == "" {
+	if it.P == "" || it.PF == "" || needsInfo(*it) {
 		wakePosters()
 	}
 	writeJSON(w, 200, listLocked())
@@ -1864,20 +1975,16 @@ func main() {
 	mux.HandleFunc("POST /api/tmdb", setTMDB)
 	mux.HandleFunc("GET /api/tailscale", tailscaleInfo)
 	mux.HandleFunc("POST /api/tailscale", setTailscale)
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Write(page)
-	})
+	mux.HandleFunc("GET /{$}", servePage(page, pageVersion))
 
 	log.Printf("%s running on %s (friends: %v), data in %s", appName, local, lanURLs(), dataPath)
-	appHandler = mux
+	appHandler = compressing(mux)
 	go tsSync() // joins Tailscale if it was turned on
 	lowPower()  // background work: low priority and Windows efficiency mode
 	if !*background {
 		go func() { time.Sleep(400 * time.Millisecond); openBrowser(local) }()
 	}
-	log.Println(newServer(mux).Serve(ln))
+	log.Println(newServer(appHandler).Serve(ln))
 }
 
 // newServer sets the limits shared by the Wi-Fi and Tailscale listeners: idle connections
