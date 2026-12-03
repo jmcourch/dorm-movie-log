@@ -8,6 +8,7 @@ import (
 	"compress/gzip"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"embed"
 	"encoding/hex"
 	"encoding/json"
@@ -41,12 +42,11 @@ var webFS embed.FS
 
 const (
 	appName   = "Dorm Movie Log"
-	password  = "1234"
 	pingReply = "dorm-movie-log-ok"
 	cookieKey = "dml_session"
 )
 
-var crew = []string{"Jake", "Liam", "Owen"}
+// The password, the crew's names and whose laptop it is come from settings.txt (settings.go).
 
 // port the site listens on: 8080, or another one (-port) for a dev build while the installed app runs
 var port = 8080
@@ -1452,7 +1452,7 @@ func posterWorker() {
 	for {
 		mu.Lock()
 		var it Item
-		key := st.TMDB
+		key := tmdbKeyLocked()
 		job := ""
 		for _, x := range st.Items {
 			if x.P == "" {
@@ -1542,9 +1542,10 @@ func needsInfo(x Item) bool { return x.G == "" || x.O == "" || x.SC == 0 }
 // sessionInfo is what the page needs to know about the server and this device.
 func sessionInfo(r *http.Request, user string) map[string]any {
 	mu.Lock()
-	search := st.TMDB != ""
+	search := tmdbKeyLocked() != ""
 	mu.Unlock()
-	return map[string]any{"user": user, "crew": crew, "lan": lanURLs(), "ts": tsURLs(), "search": search, "local": clientIP(r) == "127.0.0.1"}
+	set := settings()
+	return map[string]any{"user": user, "crew": set.Crew, "owner": set.Owner, "lan": lanURLs(), "ts": tsURLs(), "search": search, "local": clientIP(r) == "127.0.0.1"}
 }
 
 func session(w http.ResponseWriter, r *http.Request) {
@@ -1557,7 +1558,7 @@ func session(w http.ResponseWriter, r *http.Request) {
 // signedIn checks the caller without holding the lock afterwards (for handlers that go online).
 func signedIn(w http.ResponseWriter, r *http.Request) (user, key string, ok bool) {
 	mu.Lock()
-	user, key = userLocked(r), st.TMDB
+	user, key = userLocked(r), tmdbKeyLocked()
 	mu.Unlock()
 	if user == "" {
 		fail(w, 401, "Please sign in")
@@ -1598,13 +1599,13 @@ func search(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ready": true, "results": hits})
 }
 
-// laptopOnly allows settings that only Jacob's laptop itself may change (signed in, from 127.0.0.1).
+// laptopOnly allows settings that only the laptop itself may change (signed in, from 127.0.0.1).
 func laptopOnly(w http.ResponseWriter, r *http.Request) bool {
 	if _, _, ok := signedIn(w, r); !ok {
 		return false
 	}
 	if clientIP(r) != "127.0.0.1" {
-		fail(w, 403, "Set this up on Jacob's laptop itself")
+		fail(w, 403, "Set this up on "+laptopName()+" itself")
 		return false
 	}
 	return true
@@ -1613,6 +1614,10 @@ func laptopOnly(w http.ResponseWriter, r *http.Request) bool {
 // setTMDB saves the smart search key. Only allowed from the laptop itself.
 func setTMDB(w http.ResponseWriter, r *http.Request) {
 	if !laptopOnly(w, r) {
+		return
+	}
+	if settings().TMDB != "" {
+		fail(w, 400, "The TMDB key is set in settings.txt, so change it there: Edit settings, at the bottom of the page.")
 		return
 	}
 	var in struct{ Key string }
@@ -1650,7 +1655,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := clean(in.User, 24)
-	if in.Pass != password {
+	if subtle.ConstantTimeCompare([]byte(in.Pass), []byte(settings().Password)) != 1 {
 		fail(w, 401, "Wrong password")
 		return
 	}
@@ -1671,6 +1676,10 @@ func login(w http.ResponseWriter, r *http.Request) {
 
 func logout(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
+	if u := userLocked(r); u != "" { // gone now (back on their next check if another device of theirs has it open)
+		delete(seenAt, u)
+		delete(busyAt, u)
+	}
 	delete(st.IPs, clientIP(r))
 	if c, err := r.Cookie(cookieKey); err == nil {
 		delete(st.Tokens, c.Value)
@@ -1695,12 +1704,61 @@ func authed(h func(w http.ResponseWriter, r *http.Request, user string)) http.Ha
 	}
 }
 
-func getItems(w http.ResponseWriter, r *http.Request, _ string) {
+func getItems(w http.ResponseWriter, r *http.Request, user string) {
+	now := time.Now()
+	seenAt[user] = now
+	if r.URL.Query().Get("idle") == "" {
+		busyAt[user] = now
+	}
+	on := onlineLocked(now)
 	if r.URL.Query().Get("since") == fmt.Sprint(st.Rev) {
-		writeJSON(w, 200, map[string]any{"rev": st.Rev, "same": true})
+		writeJSON(w, 200, map[string]any{"rev": st.Rev, "same": true, "on": on})
 		return
 	}
-	writeJSON(w, 200, listLocked())
+	list := listLocked()
+	list["on"] = on
+	writeJSON(w, 200, list)
+}
+
+// Who's online: every open page asks for changes (every 5 s, every 30 s once nobody has touched it for a
+// minute, not at all while it's hidden), so those checks say who has the site open. Kept in memory only,
+// and there's nothing to keep up while nobody's connected.
+var (
+	seenAt = map[string]time.Time{} // name -> their last check, from any of their devices
+	busyAt = map[string]time.Time{} // name -> their last check from a page in use (not idle)
+)
+
+const (
+	onlineFor = 75 * time.Second // an idle page checks every 30 s, so this allows for one missed check
+	busyFor   = 20 * time.Second // a page in use checks every 5 s
+)
+
+// Presence is someone with the site open; Away when their page has been idle for a minute.
+type Presence struct {
+	N    string `json:"n"`
+	Away bool   `json:"away,omitempty"`
+}
+
+// onlineLocked lists who has the site open: the crew in settings.txt's order, then anyone else by name.
+func onlineLocked(now time.Time) []Presence {
+	out := []Presence{}
+	for n, t := range seenAt {
+		if now.Sub(t) > onlineFor {
+			delete(seenAt, n)
+			delete(busyAt, n)
+			continue
+		}
+		out = append(out, Presence{N: n, Away: now.Sub(busyAt[n]) > busyFor})
+	}
+	crew := settings().Crew
+	rank := func(n string) int {
+		if i := slices.Index(crew, n); i >= 0 {
+			return i
+		}
+		return len(crew)
+	}
+	slices.SortFunc(out, func(a, b Presence) int { return cmp.Or(cmp.Compare(rank(a.N), rank(b.N)), strings.Compare(a.N, b.N)) })
+	return out
 }
 
 func addItem(w http.ResponseWriter, r *http.Request, user string) {
@@ -1908,15 +1966,8 @@ func main() {
 	background := flag.Bool("background", false, "start without opening the browser (used at Windows startup)")
 	dirFlag := flag.String("data", "", "folder for data.json (default: %LOCALAPPDATA%\\DormMovieLog)")
 	flag.IntVar(&port, "port", port, "port to listen on (a dev build uses another while the installed app holds 8080)")
+	edit := flag.Bool("settings", false, "open settings.txt (password, names, TMDB key) in Notepad, then quit")
 	flag.Parse()
-
-	local := fmt.Sprintf("http://localhost:%d", port)
-	if alreadyRunning() {
-		if !*background {
-			openBrowser(local)
-		}
-		return
-	}
 
 	dataDir = *dirFlag
 	if dataDir == "" {
@@ -1928,6 +1979,21 @@ func main() {
 	}
 	_ = os.MkdirAll(dataDir, 0o700)
 	dataPath = filepath.Join(dataDir, "data.json")
+	if *edit { // "Dorm Movie Log settings" in the Start menu
+		ensureSettings()
+		if err := openInEditor(settingsPath()); err != nil {
+			showMessage(appName, "Couldn't open Notepad. The settings are in "+settingsPath())
+		}
+		return
+	}
+
+	local := fmt.Sprintf("http://localhost:%d", port)
+	if alreadyRunning() {
+		if !*background {
+			openBrowser(local)
+		}
+		return
+	}
 
 	logPath := filepath.Join(dataDir, "server.log")
 	if fi, err := os.Stat(logPath); err == nil && fi.Size() > 1<<20 {
@@ -1946,6 +2012,8 @@ func main() {
 		os.Exit(1)
 	}
 
+	ensureSettings()
+	settings() // read now, so any problem with them is in the log from the start
 	mu.Lock()
 	load()
 	mu.Unlock()
@@ -1973,6 +2041,7 @@ func main() {
 	mux.HandleFunc("GET /posters/{name}", posterFile)
 	mux.HandleFunc("GET /api/search", search)
 	mux.HandleFunc("POST /api/tmdb", setTMDB)
+	mux.HandleFunc("POST /api/settings", editSettings)
 	mux.HandleFunc("GET /api/tailscale", tailscaleInfo)
 	mux.HandleFunc("POST /api/tailscale", setTailscale)
 	mux.HandleFunc("GET /{$}", servePage(page, pageVersion))

@@ -50,6 +50,8 @@ Section "Install"
   SetShellVarContext current
   CreateDirectory "$SMPROGRAMS\${APP}"
   CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\app.ico"
+  ; opens settings.txt in Notepad: password, names, TMDB key
+  CreateShortcut "$SMPROGRAMS\${APP}\${APP} settings.lnk" "$INSTDIR\${EXE}" "-settings" "$INSTDIR\app.ico"
   CreateShortcut "$SMPROGRAMS\${APP}\Uninstall ${APP}.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\app.ico"
   ; Start quietly with Windows

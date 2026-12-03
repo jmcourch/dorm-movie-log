@@ -42,6 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kick{margin:0;color:var(--pop);font:400 18px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.22em;text-shadow:0 0 6px rgba(255,201,60,.9),0 0 18px rgba(255,140,0,.6);animation:flicker 6s infinite}
 @keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.35}}
 h1{font:400 clamp(44px,9vw,78px)/1 "Bebas Neue",Impact,sans-serif;margin:10px 0 8px;letter-spacing:.03em;color:#fff6df;text-wrap:balance;text-shadow:0 1px 0 #f4c75a,0 2px 0 #e4ad35,0 3px 0 #cf941f,0 4px 0 #b47a12,0 5px 0 #946009,0 6px 0 #744a05,0 10px 14px rgba(0,0,0,.7),0 0 34px rgba(255,201,60,.4)}
+h1.long{font-size:clamp(34px,6.5vw,60px)}h1.longer{font-size:clamp(28px,4.8vw,46px)} /* more or longer names in settings.txt */
 h1 i{font-style:normal;color:var(--red);text-shadow:0 0 12px rgba(255,40,80,.9),0 0 30px rgba(255,40,80,.6)}
 .sub{margin:0;color:#e3d3d7;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px;perspective:600px}
@@ -93,6 +94,13 @@ h1 i{font-style:normal;color:var(--red);text-shadow:0 0 12px rgba(255,40,80,.9),
 .wrap{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:18px max(5vw,16px) 64px}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 12px;font-size:14px;color:var(--mute)}
 .who b{color:var(--ink)}
+/* who else has the site open: a green dot while they're on it, a hollow one once their page has sat idle a minute */
+.hsep{margin-left:8px}.hn{display:inline-flex;align-items:center;gap:5px;margin-left:9px;color:var(--ink);font-weight:700;white-space:nowrap}
+.hn i{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px rgba(61,220,132,.2),0 0 8px rgba(61,220,132,.7)}
+.hn.away{color:var(--mute);font-weight:600}.hn.away i{background:none;box-shadow:inset 0 0 0 1.5px currentColor}.hl{margin-left:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#logout{white-space:nowrap}
+@media(max-width:600px){#here{display:block;margin-top:5px}#here .hsep{display:none}#here .hsep+.hn{margin-left:0}} /* phones: who's online on a line of its own */
 .link{border:0;background:none;color:var(--pink);font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
 .link:hover{color:#ff9db0;text-decoration:underline}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px)}
@@ -141,6 +149,7 @@ textarea{min-height:70px;resize:vertical}
 .tkb.tilting .pos{transform:scale(1.08) rotate(-2deg)}
 .go{margin-right:12px;min-height:44px;padding:0 14px;border:1.5px solid #b30d2b;border-radius:22px;background:none;color:#b30d2b;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,transform .15s}
 .go:hover{background:#c8102e;color:#fff}.go:active{transform:scale(.96)}
+.gw{display:grid;justify-items:center;gap:4px;margin-right:12px}.gw .go{margin-right:0}.gw small{font-size:11px;color:var(--pm);white-space:nowrap} /* TMDB's score under Watched it */
 .tbl{grid-column:2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:-6px 16px 12px 70px;font-size:13px;line-height:1.45;color:#5e4838;cursor:pointer}
 .tkb.hasbl .stub{grid-row:span 2}
 .score{display:grid;justify-items:center;gap:2px;margin-right:12px;min-width:66px;min-height:54px;padding:7px 9px;border:0;border-radius:11px;background:linear-gradient(180deg,#341219,#1a080c);cursor:pointer;line-height:1.1;box-shadow:inset 0 0 0 1px rgba(255,201,60,.35),0 3px 0 #0d0406,0 6px 12px rgba(40,10,10,.35);transition:transform .25s var(--ease)}
@@ -545,7 +554,7 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 <div class="hgrid solo">
 <div class="scene"><div class="sign"><div class="board">
 <p class="kick">Now showing in the dorm</p>
-<h1>Jake <i>·</i> Liam <i>·</i> Owen</h1>
+<h1 id="crewT">Jake <i>·</i> Liam <i>·</i> Owen</h1>
 <p class="sub">Every movie and show we've watched since move-in</p>
 <div class="stats"><div><b id="nW">–</b><span>watched</span></div><div><b id="nN">–</b><span>up next</span></div><div><b id="nA">–</b><span>crew average</span></div></div>
 </div></div></div>
@@ -572,7 +581,7 @@ body.zz::before,body.zz *,body.zz *::before,body.zz *::after{animation-play-stat
 </section>
 
 <section id="appView" hidden>
-<div class="who"><span>Signed in as <b id="me"></b></span><button class="link" id="logout" type="button">Sign out</button></div>
+<div class="who"><span>Signed in as <b id="me"></b><span id="here"></span></span><button class="link" id="logout" type="button">Sign out</button></div>
 <div class="tabs" role="tablist"><button role="tab" data-tab="watched">Watched<em id="cW"></em></button><button role="tab" data-tab="next">Up next<em id="cN"></em></button><button role="tab" data-tab="wrapped"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.3 6.9 7.2 2.6-7.2 2.6L12 20.5l-2.3-6.9L2.5 11l7.2-2.6z"/></svg>Wrapped</button></div>
 <form id="add" class="add" autocomplete="off">
 <div class="ac"><input id="aT" placeholder="Add a movie or show" aria-label="Title" maxlength="120" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false"><ul id="sug" class="sug" role="listbox" aria-label="Suggestions" hidden></ul></div>
@@ -603,7 +612,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const VER='__PAGE_VERSION__'; // filled in by the server; see maybeUpdate()
-let CREW=['Jake','Liam','Owen'],me='',S={rev:0,items:[]},SEARCH=false,LOCAL=false,TS=[],newVer='';
+let CREW=['Jake','Liam','Owen'],OWNER='Jacob',me='',S={rev:0,items:[]},SEARCH=false,LOCAL=false,TS=[],newVer='';
 let tab={'#up-next':'next','#wrapped':'wrapped'}[location.hash]||'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='',story=null;
 const avg=i=>{const v=Object.values(i.r||{}).filter(n=>n>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
 const byId=id=>S.items.find(i=>i.id===id);
@@ -620,8 +629,13 @@ const rateText=v=>v?one(v)+' out of 10':'not rated';
 const cells=v=>[1,2,3,4,5,6,7,8,9,10].map(n=>'<i class="sc'+(v>=n?' on':v>=n-.5?' h':'')+'">'+STAR+STAR+'</i>').join(''); // v out of 10
 const paint=(el,v)=>el.querySelectorAll('.sc').forEach((c,k)=>{c.classList.toggle('on',v>=k+1);c.classList.toggle('h',v<k+1&&v>=k+.5)});
 const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avgS(avg(i))+' from '+n+(n===1?' rating':' ratings'):'No ratings yet'};
-const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
-  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(n?'Average '+avgS(avg(i))+' out of 10 from '+n+(n===1?' rating':' ratings'):avgText(i))+'"><b>'+(n?'★ '+avgS(avg(i)):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+one(mine)+'</span>':''):'not yet')+'</small></button>'};
+// TMDB users' score as shown on a ticket nobody has rated ("7.9", or "" when the laptop has none for it): it's what
+// Top rated sorts that ticket by
+const tmdbS=i=>i.sc>0?(+i.sc).toFixed(1):'';
+// an Up next ticket's button, with TMDB users' score under it when the laptop has one
+const watchIt=i=>{const b='<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>',t=tmdbS(i);return t?'<div class="gw">'+b+'<small aria-label="TMDB users: '+t+' out of 10">TMDB '+t+'</small></div>':b};
+const score=i=>{const n=nRated(i),mine=(i.r||{})[me],t=tmdbS(i);
+  return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(n?'Average '+avgS(avg(i))+' out of 10 from '+n+(n===1?' rating':' ratings'):avgText(i)+(t?'. TMDB users: '+t+' out of 10':''))+'"><b>'+(n?'★ '+avgS(avg(i)):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+one(mine)+'</span>':''):t?'TMDB '+t:'not yet')+'</small></button>'};
 const setStatus=t=>{$('#status').textContent=t||''};
 // the laptop's own copy of a poster once it has kept one (quicker than the internet), else its link
 const pic=i=>i.pf&&i.pf!=='-'?'/posters/'+i.pf:i.p;
@@ -635,7 +649,7 @@ const kindOf=i=>i.k==='show'?'Show':'Movie';
 async function api(method,url,body){
   let r;
   try{r=await fetch(url,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined})}
-  catch(e){offline=true;setStatus('Can\'t reach Jacob\'s laptop right now. It might be off or asleep.');throw e}
+  catch(e){offline=true;setStatus('Can\'t reach '+lap()+' right now. It might be off or asleep.');throw e}
   if(offline){offline=false;setStatus('')}
   const v=r.headers.get('X-Page-Version');if(v&&v!==VER&&!VER.startsWith('__'))newVer=v;
   let j={};try{j=await r.json()}catch(e){}
@@ -883,7 +897,7 @@ function render(){
         (i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':'')+'</li>';
     }
     const meta=[esc(i.y),kindOf(i),i.by?'added by '+esc(i.by):'',i.n?'notes':''].filter(Boolean).join(' · '),bl=i.l==='next'&&hasO(i); // Up next shows what each one is about
-    return '<li class="tk'+anim+'><div class="tkb'+(bl?' hasbl':'')+'"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?'<button class="go" data-watch="'+esc(i.id)+'">Watched it</button>':score(i))+(bl?'<p class="tbl" data-open="'+esc(i.id)+'" aria-hidden="true">'+esc(i.o)+'</p>':'')+'</div></li>';
+    return '<li class="tk'+anim+'><div class="tkb'+(bl?' hasbl':'')+'"><div class="stub"><small>'+(tab==='next'?'Next':'No.')+'</small>'+num.get(i.id)+'</div><button class="main" data-open="'+esc(i.id)+'">'+poster(i)+'<span class="txt"><span class="tt">'+esc(i.t)+'</span><span class="mt">'+meta+'</span></span></button>'+(i.l==='next'?watchIt(i):score(i))+(bl?'<p class="tbl" data-open="'+esc(i.id)+'" aria-hidden="true">'+esc(i.o)+'</p>':'')+'</div></li>';
   }).join(''));
   rows.forEach(i=>seen.add(i.id));
 }
@@ -1082,7 +1096,7 @@ function wrapNote(){
   if(W.length<3||W.filter(i=>i.g&&i.g!=='-').length>=3)return '';
   const t=SEARCH?(W.some(i=>!i.g)?'Looking up genres and runtimes from TMDB. They show up here as they come in.':''):
     LOCAL?'Want top genres and hours watched? <button type="button" class="link" data-setup>Turn on smart search</button> and this laptop looks them up from TMDB.':
-    'Top genres and hours watched show up once smart search is turned on at Jacob\'s laptop.';
+    'Top genres and hours watched show up once smart search is turned on at '+lap()+'.';
   return t?'<p class="wnote">'+t+'</p>':'';
 }
 const cardHTML=(c,extra,style)=>'<article class="wc '+c.cls+(extra||'')+'"'+(style?' style="'+style+'"':'')+'><p class="wk">'+c.kick+'</p>'+c.body+'</article>';
@@ -1505,7 +1519,7 @@ document.addEventListener('click',e=>{
 
 // ----- login -----
 function showLogin(){
-  me='';closeStory();$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();
+  me='';closeStory();$('#appView').hidden=true;$('#loginView').hidden=false;closeSheet();hereKey='';$('#here').innerHTML='';
   // signed out: don't keep showing the list's posters and counts
   S={rev:0,items:[]};seen.clear();XC.clear();clearReel();wrAnim=true;wrKey='';$('#wrapped').innerHTML='';
   Object.assign(pk,{list:null,favs:0,msg:'',rev:-1,want:true,html:'',open:null});pkEl.innerHTML='';
@@ -1533,7 +1547,20 @@ $('#loginForm').addEventListener('submit',async e=>{
 $('#logout').onclick=async()=>{try{await api('POST','/api/logout')}catch(e){}picked='';showLogin()};
 
 // ----- list actions -----
-async function load(){try{apply(await api('GET','/api/items'))}catch(e){}}
+async function load(){try{const j=await api('GET','/api/items');drawHere(j.on);apply(j)}catch(e){}}
+// ----- who's online: each check for changes comes back with who else has the site open -----
+let hereKey='';
+function drawHere(on){
+  const others=(on||[]).filter(p=>p&&p.n&&p.n!==me),k=JSON.stringify(others);if(k===hereKey)return;
+  const was=new Set(hereKey?JSON.parse(hereKey).map(p=>p.n):[]);hereKey=k;
+  $('#here').innerHTML=others.length?'<span class="hsep" aria-hidden="true">·</span>'+others.map(p=>'<span class="hn'+(p.away?' away':'')+'" data-n="'+esc(p.n)+'" title="'+esc(p.n+(p.away?' has it open but hasn\'t touched it in a minute':' is on it now'))+'"><i aria-hidden="true"></i>'+esc(p.n)+(p.away?'<span class="vh"> (away)</span>':'')+'</span>').join('')+'<span class="hl">online</span>':'';
+  if(!RM)document.querySelectorAll('#here .hn').forEach(c=>{if(!was.has(c.dataset.n))c.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:400,easing:'cubic-bezier(.2,.9,.25,1.15)'})}); // someone just arrived
+}
+// the sign's names, from the laptop's settings.txt; kept on this device so the next visit shows them straight away
+function drawCrew(){
+  const h=$('#crewT'),t=CREW.map((x,k)=>esc(x)+(k<CREW.length-1?'&nbsp;<i>·</i>':'')).join(' '),n=CREW.join('').length; // a dot stays with the name before it, so a new line never starts with one
+  if(h.dataset.k!==t){h.innerHTML=t;h.dataset.k=t}h.classList.toggle('long',n>18&&n<=32);h.classList.toggle('longer',n>32);
+}
 // ----- after the laptop is updated, reload into the new version once nobody's mid-edit -----
 function maybeUpdate(){
   if(!newVer||openId||story||Object.keys(pend).length||aT.value||$('#pass').value||$('#otherName').value)return;
@@ -1547,7 +1574,7 @@ async function poll(){
   if(!me||document.hidden||Object.keys(pend).length)return;
   if(idle&&Date.now()-lastPoll<30000)return; // idle page: check every 30 s instead of 5
   lastPoll=Date.now();
-  try{const j=await api('GET','/api/items?since='+S.rev);if(!j.same)apply(j)}catch(e){}
+  try{const j=await api('GET','/api/items?since='+S.rev+(idle?'&idle=1':''));drawHere(j.on);if(!j.same)apply(j)}catch(e){} // idle=1: shown as away
 }
 setInterval(poll,5000);
 document.addEventListener('visibilitychange',poll);
@@ -1583,10 +1610,13 @@ $('#aY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'')};
 // ----- smart search: suggestions from TMDB while typing a new title -----
 let sugs=[],sugI=-1,sugSeq=0,sugT=null;
 const sugEl=$('#sug'),aT=$('#aT');
+// whose laptop runs the site, from its settings.txt: "Jacob's laptop", or "the laptop" when nobody's named
+const lap=()=>OWNER?OWNER+'\'s laptop':'the laptop';
 function setSearch(j){
-  SEARCH=!!j.search;LOCAL=!!j.local;if('ts' in j)TS=j.ts||[];
+  SEARCH=!!j.search;LOCAL=!!j.local;if('ts' in j)TS=j.ts||[];if('owner' in j)OWNER=j.owner||'';
   $('#sfoot').innerHTML=(LOCAL?' <button type="button" class="link" data-setup>'+(SEARCH?'Smart search: change key':'Turn on smart search')+'</button>'+
-    ' <button type="button" class="link" data-ts>'+(TS.length?'Friends from anywhere: on':'Let friends connect from anywhere')+'</button>':'')+
+    ' <button type="button" class="link" data-ts>'+(TS.length?'Friends from anywhere: on':'Let friends connect from anywhere')+'</button>'+
+    ' <button type="button" class="link" data-settings>Edit settings</button>':'')+
     (SEARCH?'<span class="tmdb">Movie info and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>':'');
 }
 function hideSug(){sugEl.hidden=true;sugEl.innerHTML='';sugs=[];sugI=-1;aT.setAttribute('aria-expanded','false');aT.removeAttribute('aria-activedescendant')}
@@ -1648,6 +1678,12 @@ function openSetup(){
   };
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-setup]'))openSetup()});
+// the password, names and TMDB key are in settings.txt on the laptop: this opens it there in Notepad
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('[data-settings]'))return;
+  try{await api('POST','/api/settings',{});toast('Opened settings.txt in Notepad (look in the taskbar if it\'s hidden). Save it, then reload this page.')}
+  catch(err){toast(offline?'Can\'t reach the laptop.':err.message)}
+});
 
 // ----- friends from anywhere: Tailscale built into the app, set up on the laptop -----
 let tsSeq=0;
@@ -1712,7 +1748,8 @@ $('#list').onclick=async e=>{
 };
 
 (async()=>{
-  try{const j=await api('GET','/api/session');CREW=j.crew||CREW;showLan(j);setSearch(j);if(j.user){me=j.user;showApp()}else showLogin()}
+  try{const c=JSON.parse(store('dmlCrew')||'null');if(Array.isArray(c)&&c.length)CREW=c.map(String)}catch(e){}drawCrew();
+  try{const j=await api('GET','/api/session');if(Array.isArray(j.crew)&&j.crew.length){CREW=j.crew;store('dmlCrew',JSON.stringify(CREW));drawCrew()}showLan(j);setSearch(j);if(j.user){me=j.user;showApp()}else showLogin()}
   catch(e){showLogin()}
 })();
 }

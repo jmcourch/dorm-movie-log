@@ -4,7 +4,8 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 
 ## Features
 
-- Sign in by picking your name. Password: `1234`
+- Sign in by picking your name. Password: `1234` (both are in `settings.txt`: see [Make it your own](#make-it-your-own))
+- See who else has the site open, next to your name (a hollow dot means their page has been idle for a minute)
 - Devices are remembered by IP address (plus a browser cookie), so friends don't have to keep signing in
 - Add, edit, move and remove titles on both lists; changes show up for everyone within ~5 seconds
 - Per-person ratings out of 10 stars (in half stars) with an average, notes, watched dates, "added by"
@@ -15,19 +16,33 @@ A small self-hosted website for Jake, Liam and Owen's dorm movie list: what we'v
 - More like this: with smart search on, the Up next tab suggests titles like the crew's favorites (watched, rated 7 of 10 stars or more) that aren't on the list yet, from TMDB's recommendations. Tap one for its blurb, trailer and cast, then add it to Up next (or to Watched, to rate it)
 - Crew vs. TMDB: with smart search on, a title's details put the crew's average next to TMDB users' score both out of 10, and a movie links to its Letterboxd page (Letterboxd has no open API, so the page links there rather than reading it)
 - The details window glows in its poster's own color (worked out in the page from the poster image; posters with no strong color keep the usual gold)
-- Sort by order added, A to Z, top rated (with smart search on, a title nobody has rated yet goes by TMDB users' score) or not rated by you (the ones you still need to rate come first)
+- Sort by order added, A to Z, top rated (with smart search on, a title nobody has rated yet goes by TMDB users' score, which its ticket shows) or not rated by you (the ones you still need to rate come first)
 - Tickets or a poster wall; on a computer the page uses the full width (2–3 columns of tickets, a centred details dialog with a big poster)
 - Posters are kept on the laptop: each is downloaded once (shrunk if it's big) into `%LOCALAPPDATA%\DormMovieLog\posters`, so pages load them from the laptop instead of the internet, and browsers keep them for a year
 - Data stored in `%LOCALAPPDATA%\DormMovieLog\data.json` (previous save kept as `data.json.bak`)
 
+## Make it your own
+
+Running it for your own friends? Everything you'd want to change is in one text file, `settings.txt`, in `%LOCALAPPDATA%\DormMovieLog` next to the list. The app writes it the first time it runs. Open it from the Start menu (**Dorm Movie Log settings**) or with **Edit settings** at the bottom of the page on the laptop, change what's after the `=` signs, save, and reload the page. There's no need to restart anything.
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `password` | what friends type to sign in | `1234` |
+| `names` | the names on the sign-in screen, separated by commas, up to 12 ("Someone else" is always there too) | `Jake, Liam, Owen` |
+| `laptop_owner` | whose laptop runs the site, for messages like "Can't reach Jacob's laptop" (blank says "the laptop") | `Jacob` |
+| `tmdb_key` | a free [TMDB](https://www.themoviedb.org/settings/api) key for smart search, posters, trailers and More like this (blank uses the one set with "Turn on smart search") | blank |
+
+Delete the file to go back to the defaults. A development build keeps its own copy in its `-data` folder.
+
 ## How it's built
 
 - `main.go` — Go web server, standard library only. Serves the page (compressed, and kept by browsers until the laptop is updated) and a small JSON API, stores data in one JSON file.
+- `settings.go` — `settings.txt`: the password, the names, whose laptop it is and the TMDB key. Read again whenever it changes (checked when someone uses the site, never on a timer).
 - `tailscale.go` — "friends from anywhere": the app joins Tailscale itself (via [`tsnet`](https://tailscale.com/kb/1244/tsnet)) as a machine called `dorm-movie-log` and serves the same site there on port 80, for when campus Wi-Fi blocks phones from reaching the laptop. Off until turned on from the laptop. The only non-standard-library code.
 - `web/index.html` — the whole front end (HTML, CSS, JS in one file), embedded into the exe at build time.
 - `msg_windows.go` / `msg_other.go` — error message box on Windows, console print elsewhere.
 - `power_windows.go` / `power_other.go` — runs the server at Low priority in Windows efficiency mode (EcoQoS), and starts the browser it opens at normal priority. With nobody connected it uses no CPU; the page also pauses its animations and checks for changes less often after a minute without input.
-- `build/installer.nsi` — NSIS script for the Windows installer (Program Files install, Startup shortcut with `-background`, firewall rules for port 8080 and for Tailscale's UDP traffic, uninstaller).
+- `build/installer.nsi` — NSIS script for the Windows installer (Program Files install, Startup shortcut with `-background`, a Start menu shortcut for the settings (`-settings` opens `settings.txt` in Notepad), firewall rules for port 8080 and for Tailscale's UDP traffic, uninstaller).
 
 ## Build
 
@@ -64,10 +79,10 @@ Every JSON answer carries an `X-Page-Version` header (a hash of the page built i
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/session` | who you are (`user` empty if signed out), crew list, LAN URLs, Tailscale URLs (`ts`) |
+| GET | `/api/session` | who you are (`user` empty if signed out), crew list, whose laptop it is (`owner`), LAN URLs, Tailscale URLs (`ts`) |
 | POST | `/api/login` | `{user, pass}` |
 | POST | `/api/logout` | forgets this device |
-| GET | `/api/items?since=rev` | list (or `{same:true}` if unchanged) |
+| GET | `/api/items?since=rev` | list (or `{same:true}` if unchanged), with who's online: `on:[{n, away}]` (`&idle=1` from a page nobody has touched for a minute) |
 | POST | `/api/items` | add `{t, y, k, l}` (title, year, movie/show, watched/next) |
 | PATCH | `/api/items/{id}` | any of `t y k l n d`, or `rate` (0.25–5 in quarters, shown as half a star to 10 stars; 0 clears) for the signed-in user |
 | DELETE | `/api/items/{id}` | remove |
@@ -76,6 +91,7 @@ Every JSON answer carries an `X-Page-Version` header (a hash of the page built i
 | GET | `/posters/{name}` | a poster kept on the laptop (the item's `pf`); browsers keep it for a year, and a missing file redirects to the original link |
 | GET | `/api/picks` | More like this: `{ready, favs, picks:[{t, y, k, p, tm, o, why}]}`, titles like the crew's favorites that aren't on the list, best first (`why` is the ids of the favorites each is like; TMDB's recommendations kept 12 hours) |
 | GET | `/api/search?q=` | smart search suggestions from TMDB (`ready:false` until a key is set) |
-| POST | `/api/tmdb` | `{key}`: save the TMDB key (laptop only) |
+| POST | `/api/tmdb` | `{key}`: save the TMDB key (laptop only; refused while `settings.txt` has one) |
+| POST | `/api/settings` | `{}`: open `settings.txt` in Notepad on the laptop (laptop only) |
 | GET | `/api/tailscale` | friends-from-anywhere status: `off`, `starting`, `login` (+`auth` link), `approve`, `on` (+`urls`), `error` (laptop only) |
 | POST | `/api/tailscale` | `{on}`: turn it on or off (laptop only) |

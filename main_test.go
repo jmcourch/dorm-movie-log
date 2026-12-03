@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // The trailers and services TMDB lists for Heat, asked for with append_to_response. Only the
@@ -654,5 +655,55 @@ func TestWriteJSONGzip(t *testing.T) {
 		if err := json.Unmarshal(body, &v); err != nil || w.Header().Get("X-Page-Version") != pageVersion || w.Header().Get("Content-Type") != "application/json" {
 			t.Errorf("%s with %q: %v, %v", c.path, c.accept, err, w.Header())
 		}
+	}
+}
+
+// Who's online comes from each page's checks for changes: idle pages show as away, and someone whose
+// page stopped checking drops off.
+func TestOnline(t *testing.T) {
+	useSettings(t)
+	oldSt, oldSeen, oldBusy, oldPath := st, seenAt, busyAt, dataPath
+	t.Cleanup(func() { st, seenAt, busyAt, dataPath = oldSt, oldSeen, oldBusy, oldPath })
+	st = Store{Rev: 7, Items: []Item{}, IPs: map[string]string{"192.0.2.1": "Owen"}, Tokens: map[string]string{}}
+	now := time.Now()
+	seenAt = map[string]time.Time{"Zed": now, "Owen": now.Add(-40 * time.Second), "Liam": now.Add(-80 * time.Second), "Jake": now.Add(-3 * time.Second)}
+	busyAt = map[string]time.Time{"Zed": now, "Owen": now.Add(-90 * time.Second), "Liam": now.Add(-80 * time.Second), "Jake": now.Add(-3 * time.Second)}
+	want := []Presence{{N: "Jake"}, {N: "Owen", Away: true}, {N: "Zed"}} // the crew in order, then anyone else
+	if got := onlineLocked(now); !reflect.DeepEqual(got, want) {
+		t.Errorf("online: got %+v, want %+v", got, want)
+	}
+	if _, ok := seenAt["Liam"]; ok {
+		t.Error("someone gone for 80 s should be forgotten")
+	}
+
+	check := func(url, user string) (on []Presence, same bool) {
+		r := httptest.NewRequest("GET", url, nil)
+		w := httptest.NewRecorder()
+		getItems(w, r, user)
+		var out struct {
+			On   []Presence
+			Same bool
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out.On, out.Same
+	}
+	if on, same := check("/api/items?since=7", "Owen"); !same || !reflect.DeepEqual(on, []Presence{{N: "Jake"}, {N: "Owen"}, {N: "Zed"}}) {
+		t.Errorf("Owen's page in use: same %v, %+v", same, on)
+	}
+	if on, same := check("/api/items?since=7&idle=1", "Liam"); !same || !reflect.DeepEqual(on, []Presence{{N: "Jake"}, {N: "Liam", Away: true}, {N: "Owen"}, {N: "Zed"}}) {
+		t.Errorf("Liam back on an idle page: same %v, %+v", same, on)
+	}
+	if on, same := check("/api/items", "Jake"); same || len(on) != 4 {
+		t.Errorf("the whole list comes with who's online too: same %v, %+v", same, on)
+	}
+
+	r := httptest.NewRequest("POST", "/api/logout", nil)
+	r.RemoteAddr = "192.0.2.1:4000"
+	dataPath = filepath.Join(dataDir, "data.json")
+	logout(httptest.NewRecorder(), r)
+	if _, ok := seenAt["Owen"]; ok {
+		t.Error("signing out should take Owen off the list")
 	}
 }

@@ -19,10 +19,12 @@ Opening it
     anywhere" below.
 
 Signing in
-  Pick your name, password 1234. The site remembers each device (by its
-  network address, plus a browser cookie), so nobody has to sign in again
-  unless they tap "Sign out" or their phone/laptop gets a new address
-  and its cookie was cleared.
+  Pick your name, password 1234 (unless it was changed in the settings,
+  below). The site remembers each device (by its network address, plus a
+  browser cookie), so nobody has to sign in again unless they tap "Sign
+  out" or their phone/laptop gets a new address and its cookie was cleared.
+  Next to your name you can see who else has the site open: a green dot
+  means they're on it now, a hollow one that they've left it sitting.
 
 Ratings
   Tap a watched title's rating badge (or the title) and give it half a star
@@ -32,7 +34,8 @@ Ratings
   average out of 10 and how many of you rated it. Ratings from before the
   switch to 10 stars count double: 4 stars became 8.
   "Top rated" in the sort menu puts the best ones first. With smart search
-  on (below), a title nobody has rated yet goes by TMDB users' score.
+  on (below), a title nobody has rated yet goes by TMDB users' score,
+  shown on its ticket.
   "Not rated by you" puts the ones you still haven't rated first.
 
 The poster reel and Spin for tonight
@@ -102,6 +105,14 @@ Friends from anywhere (when the Wi-Fi blocks them)
   Tip: in the same ... menu, choose "Disable key expiry" so the laptop isn't
   signed out of Tailscale every few months.
 
+Settings (password, names, TMDB key)
+  On the laptop, open "Dorm Movie Log settings" from the Start menu (or
+  tap "Edit settings" at the bottom of the page there). That opens
+  settings.txt in Notepad: change what's after the = signs, save, then
+  reload the page. No restart needed. You can change the password, the
+  names on the sign-in screen, whose laptop it is, and the TMDB key.
+  Devices that already signed in stay signed in.
+
 Updates
   Installing a newer version over this one keeps your list and settings.
   Pages people have open switch to the new version by themselves (if
@@ -111,6 +122,7 @@ Where your data lives
   %LOCALAPPDATA%\DormMovieLog\data.json   (the list)
   %LOCALAPPDATA%\DormMovieLog\data.json.bak  (previous save)
   %LOCALAPPDATA%\DormMovieLog\server.log  (who added/removed what)
+  %LOCALAPPDATA%\DormMovieLog\settings.txt  (password, names, TMDB key)
   %LOCALAPPDATA%\DormMovieLog\posters\    (copies of the posters)
   %LOCALAPPDATA%\DormMovieLog\tailscale\  (Tailscale sign-in, if turned on)
   Paste %LOCALAPPDATA%\DormMovieLog into File Explorer's address bar to find
