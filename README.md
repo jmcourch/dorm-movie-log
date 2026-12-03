@@ -97,3 +97,7 @@ Every JSON answer carries an `X-Page-Version` header (a hash of the page built i
 | POST | `/api/settings` | `{}`: open `settings.txt` in Notepad on the laptop (laptop only) |
 | GET | `/api/tailscale` | friends-from-anywhere status: `off`, `starting`, `login` (+`auth` link), `approve`, `on` (+`urls`), `error` (laptop only) |
 | POST | `/api/tailscale` | `{on}`: turn it on or off (laptop only) |
+
+## License
+
+MIT: see [LICENSE](LICENSE). Use it, change it, run it for your own friends. Movie details and posters come from TMDB (and Wikipedia) and stay theirs: this product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data is from JustWatch, via TMDB.
