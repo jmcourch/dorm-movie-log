@@ -13,6 +13,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"image"
+	"image/color"
+	_ "image/gif" // posters can be GIFs
+	"image/jpeg"
+	_ "image/png" // or PNGs
 	"io"
 	"io/fs"
 	"log"
@@ -58,6 +63,9 @@ type Item struct {
 	At int64              `json:"at"` // when added (unix)
 	// poster image URL; "" = not looked up yet, "-" = none found
 	P string `json:"p,omitempty"`
+	// the copy of the poster kept on the laptop, in <data>/posters and served at /posters/<pf>;
+	// "" = not saved yet (or p changed since), "-" = p isn't an image that can be saved
+	PF string `json:"pf,omitempty"`
 	// TMDB id ("movie/949", "tv/1396") when picked from smart search
 	TM string `json:"tm,omitempty"`
 	// genres for Crew Wrapped, comma-separated ("Crime,Drama"); "" = not looked up yet, "-" = none found.
@@ -460,6 +468,197 @@ func wikiPoster(title, year, kind string) (string, error) {
 		best = u.String()
 	}
 	return best, nil
+}
+
+// ---------- posters kept on the laptop ----------
+
+// Each poster is downloaded once and kept in <data>/posters, so pages load it from the laptop (over
+// the Wi-Fi or Tailscale) instead of from Wikipedia or TMDB every time, and browsers keep it for a
+// year. A poster wider than posterW is shrunk, and a big PNG becomes a JPEG. The file's name is a
+// hash of the link, so a new link gets a new file and an item's pf always matches its p.
+
+const posterW = 500
+
+var errNotImage = errors.New("not a poster image")
+
+func posterDir() string { return filepath.Join(dataDir, "posters") }
+
+// posterBase is the name (without the extension) a poster link is kept under.
+func posterBase(link string) string {
+	s := sha256.Sum256([]byte(link))
+	return hex.EncodeToString(s[:8])
+}
+
+var posterExts = []string{"jpg", "png", "gif", "webp"}
+
+func okPosterFile(name string) bool {
+	base, ext, _ := strings.Cut(name, ".")
+	if len(base) != 16 || !slices.Contains(posterExts, ext) {
+		return false
+	}
+	_, err := hex.DecodeString(base)
+	return err == nil && strings.ToLower(base) == base
+}
+
+// keepPoster downloads a poster and keeps it, and returns its file's name. errNotImage means the link
+// will never give a poster (gone, or not an image); any other error may pass (offline).
+func keepPoster(link string) (string, error) {
+	base := posterBase(link)
+	for _, ext := range posterExts { // kept already (the same link on another title, or before a restart)
+		if _, err := os.Stat(filepath.Join(posterDir(), base+"."+ext)); err == nil {
+			return base + "." + ext, nil
+		}
+	}
+	req, err := http.NewRequest("GET", link, nil)
+	if err != nil {
+		return "", errNotImage
+	}
+	req.Header.Set("User-Agent", "DormMovieLog/1.0 (personal movie list app)")
+	res, err := posterClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == 404 || res.StatusCode == 410 || res.StatusCode == 403 || res.StatusCode == 401:
+		return "", errNotImage
+	case res.StatusCode != 200:
+		return "", fmt.Errorf("poster: %s", res.Status)
+	}
+	const most = 15 << 20
+	b, err := io.ReadAll(io.LimitReader(res.Body, most+1))
+	if err != nil {
+		return "", err
+	}
+	if len(b) > most {
+		return "", errNotImage
+	}
+	ext, b := shrinkPoster(b)
+	if ext == "" {
+		return "", errNotImage
+	}
+	if err := os.MkdirAll(posterDir(), 0o755); err != nil {
+		return "", err
+	}
+	name := base + "." + ext
+	tmp := filepath.Join(posterDir(), name+".tmp")
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return "", err
+	}
+	return name, os.Rename(tmp, filepath.Join(posterDir(), name))
+}
+
+// shrinkPoster makes a downloaded poster small enough to send around quickly: it returns the
+// extension to keep it under ("" when it isn't an image) and its bytes.
+func shrinkPoster(b []byte) (string, []byte) {
+	ext := map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}[http.DetectContentType(b)]
+	if ext == "" {
+		return "", nil
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
+	switch {
+	case err != nil: // a kind Go can't read (WebP): kept as it is
+		return ext, b
+	case cfg.Width < 1 || cfg.Height < 1 || cfg.Width*cfg.Height > 40_000_000: // far too big to be a poster
+		return "", nil
+	case cfg.Width <= posterW && len(b) <= 60<<10: // small enough already
+		return ext, b
+	}
+	img, _, err := image.Decode(bytes.NewReader(b))
+	if err != nil {
+		return ext, b
+	}
+	var out bytes.Buffer
+	if jpeg.Encode(&out, shrink(img, posterW), &jpeg.Options{Quality: 85}) != nil {
+		return ext, b
+	}
+	if cfg.Width <= posterW && out.Len() >= len(b) { // a plain JPEG wouldn't be any smaller
+		return ext, b
+	}
+	return "jpg", out.Bytes()
+}
+
+// shrink scales an image down to at most w pixels wide, keeping its shape, each new pixel the
+// average of the ones it covers. See-through parts come out black.
+func shrink(src image.Image, w int) *image.RGBA {
+	r := src.Bounds()
+	sw, sh := r.Dx(), r.Dy()
+	w = min(w, sw)
+	h := max(1, sh*w/sw)
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		y0, y1 := y*sh/h, max((y+1)*sh/h, y*sh/h+1)
+		for x := range w {
+			x0, x1 := x*sw/w, max((x+1)*sw/w, x*sw/w+1)
+			var cr, cg, cb, n uint64
+			for sy := y0; sy < y1; sy++ {
+				for sx := x0; sx < x1; sx++ {
+					pr, pg, pb, _ := src.At(r.Min.X+sx, r.Min.Y+sy).RGBA() // premultiplied: over black already
+					cr, cg, cb, n = cr+uint64(pr), cg+uint64(pg), cb+uint64(pb), n+1
+				}
+			}
+			dst.SetRGBA(x, y, color.RGBA{uint8(cr / n >> 8), uint8(cg / n >> 8), uint8(cb / n >> 8), 255})
+		}
+	}
+	return dst
+}
+
+// tidyPosters removes kept posters that no title uses anymore (removed, or given another link). It
+// runs once at start.
+func tidyPosters() {
+	keep := map[string]bool{}
+	mu.Lock()
+	for _, it := range st.Items {
+		keep[it.PF] = true
+	}
+	mu.Unlock()
+	files, _ := os.ReadDir(posterDir())
+	for _, f := range files {
+		if !keep[f.Name()] {
+			os.Remove(filepath.Join(posterDir(), f.Name()))
+		}
+	}
+}
+
+// posterFile answers GET /posters/{name}: a poster kept on the laptop. Its name changes with its
+// link, so browsers may keep it for a year.
+func posterFile(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	mu.Lock()
+	user := userLocked(r)
+	mu.Unlock()
+	if user == "" {
+		fail(w, 401, "Please sign in")
+		return
+	}
+	if !okPosterFile(name) {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := os.Open(filepath.Join(posterDir(), name))
+	if err != nil { // gone from the folder: the original for now, and keep it again
+		link := ""
+		mu.Lock()
+		for i := range st.Items {
+			if st.Items[i].PF == name {
+				link, st.Items[i].PF = st.Items[i].P, ""
+			}
+		}
+		if link != "" {
+			changedLocked()
+		}
+		mu.Unlock()
+		if link == "" {
+			http.NotFound(w, r)
+			return
+		}
+		wakePosters()
+		http.Redirect(w, r, link, http.StatusFound)
+		return
+	}
+	defer f.Close()
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	http.ServeContent(w, r, name, time.Time{}, f)
 }
 
 // ---------- TMDB (smart search) ----------
@@ -1137,8 +1336,8 @@ func picks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ready": true, "picks": out, "favs": len(favs)})
 }
 
-// posterWorker fills in posters, then (while a TMDB key is set) genres, runtimes and blurbs, one
-// title at a time. With nothing to look up it waits for posterWake, so it costs nothing while the
+// posterWorker fills in posters and keeps a copy of each on the laptop, then (while a TMDB key is
+// set) looks up genres, runtimes and blurbs, one title at a time. With nothing to look up it waits for posterWake, so it costs nothing while the
 // list is done.
 func posterWorker() {
 	pause := 2 * time.Minute
@@ -1152,6 +1351,14 @@ func posterWorker() {
 			if x.P == "" {
 				it, job = x, "poster"
 				break
+			}
+		}
+		for _, x := range st.Items {
+			if job != "" {
+				break
+			}
+			if x.PF == "" && okPoster(x.P) {
+				it, job = x, "save"
 			}
 		}
 		if job == "" && key != "" && key != badKey {
@@ -1168,12 +1375,16 @@ func posterWorker() {
 			continue
 		}
 		var (
-			p, g, o string
-			rt      int
-			err     error
+			p, f, g, o string
+			rt         int
+			err        error
 		)
 		if job == "poster" {
 			p, err = findPoster(key, it.T, it.Y, it.K)
+		} else if job == "save" {
+			if f, err = keepPoster(it.P); errors.Is(err, errNotImage) {
+				f, err = "-", nil // the page keeps loading it from its link
+			}
 		} else if g, rt, o, err = tmdbInfo(key, it); err == errBadKey {
 			log.Println("genre lookup: TMDB no longer accepts the key")
 			badKey = key
@@ -1197,13 +1408,17 @@ func posterWorker() {
 				x.P = cmp.Or(p, "-")
 				changedLocked()
 			}
+			if job == "save" && x.P == it.P && x.PF == "" {
+				x.PF = f
+				changedLocked()
+			}
 			if job == "info" && same && x.TM == it.TM && (x.G == "" || x.O == "") {
 				x.G, x.RT, x.O = cmp.Or(g, "-"), rt, cmp.Or(o, "-")
 				changedLocked()
 			}
 		}
 		mu.Unlock()
-		if key != "" {
+		if key != "" || job == "save" {
 			time.Sleep(300 * time.Millisecond)
 		} else {
 			time.Sleep(3 * time.Second) // Wikipedia rate-limits faster lookups
@@ -1405,8 +1620,9 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 	if in.P != "-" && !okPoster(in.P) { // a smart-search pick brings its poster along
 		in.P = ""
 	}
-	// genres, runtime and blurb are looked up by the server, never taken from a browser
-	in.G, in.RT, in.O = "", 0, ""
+	// genres, runtime and blurb are looked up by the server, never taken from a browser, and the
+	// laptop keeps its own copy of the poster (one it kept before is found again)
+	in.G, in.RT, in.O, in.PF = "", 0, "", ""
 	restore := okRestoreID(in.ID) && findLocked(in.ID) == -1 // undo of a delete keeps its details
 	if restore {
 		ratings := map[string]float64{}
@@ -1458,6 +1674,7 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 		return
 	}
 	it := &st.Items[i]
+	oldP := it.P
 	str := func(k string) (string, bool) {
 		raw, ok := in[k]
 		if !ok {
@@ -1529,8 +1746,11 @@ func patchItem(w http.ResponseWriter, r *http.Request, user string) {
 			}
 		}
 	}
+	if it.P != oldP {
+		it.PF = "" // a new poster: keep a copy of that one instead
+	}
 	changedLocked()
-	if it.P == "" || it.G == "" || it.O == "" {
+	if it.P == "" || it.PF == "" || it.G == "" || it.O == "" {
 		wakePosters()
 	}
 	writeJSON(w, 200, listLocked())
@@ -1618,6 +1838,7 @@ func main() {
 	mu.Lock()
 	load()
 	mu.Unlock()
+	tidyPosters()
 	go posterWorker()
 
 	sub, _ := fs.Sub(webFS, "web")
@@ -1638,6 +1859,7 @@ func main() {
 	mux.HandleFunc("GET /api/items/{id}/extras", extras)
 	mux.HandleFunc("GET /api/extras", extrasByTM)
 	mux.HandleFunc("GET /api/picks", picks)
+	mux.HandleFunc("GET /posters/{name}", posterFile)
 	mux.HandleFunc("GET /api/search", search)
 	mux.HandleFunc("POST /api/tmdb", setTMDB)
 	mux.HandleFunc("GET /api/tailscale", tailscaleInfo)

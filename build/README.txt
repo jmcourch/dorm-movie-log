@@ -71,8 +71,9 @@ Crew vs. TMDB, and Letterboxd
   The details window glows in the colors of the poster.
 
 Posters and smart search
-  Posters are looked up automatically (the laptop needs internet for that,
-  and everyone's browser needs internet to show them). If one is wrong,
+  Posters are looked up automatically (the laptop needs internet for that),
+  and the laptop keeps its own copy of each one, so pages load them quickly
+  from the laptop instead of from the internet. If one is wrong,
   open the title and paste a different image link, or clear the box to
   search again.
   Smart search suggests the exact movie or show while you type a new title,
@@ -108,6 +109,7 @@ Where your data lives
   %LOCALAPPDATA%\DormMovieLog\data.json   (the list)
   %LOCALAPPDATA%\DormMovieLog\data.json.bak  (previous save)
   %LOCALAPPDATA%\DormMovieLog\server.log  (who added/removed what)
+  %LOCALAPPDATA%\DormMovieLog\posters\    (copies of the posters)
   %LOCALAPPDATA%\DormMovieLog\tailscale\  (Tailscale sign-in, if turned on)
   Paste %LOCALAPPDATA%\DormMovieLog into File Explorer's address bar to find
   it. Copy data.json somewhere safe now and then as a backup.

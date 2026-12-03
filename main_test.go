@@ -1,7 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -350,6 +355,151 @@ func TestPicks(t *testing.T) {
 	st.IPs = map[string]string{}
 	if code, _ := get(); code != 401 {
 		t.Errorf("not signed in: got %d", code)
+	}
+}
+
+// A poster is downloaded once: a big PNG comes back a JPEG 500 pixels wide, a small JPEG is kept as
+// it is, one carrying more than it needs is saved again without it, and a link that's gone or
+// isn't an image gives errNotImage, so it isn't tried again.
+func TestKeepPoster(t *testing.T) {
+	oldDir := dataDir
+	dataDir = t.TempDir()
+	t.Cleanup(func() { dataDir = oldDir })
+	enc := func(w, h int, asPNG bool) []byte {
+		img := image.NewRGBA(image.Rect(0, 0, w, h))
+		for y := range h {
+			for x := range w {
+				img.Set(x, y, color.RGBA{uint8(x), uint8(y), 200, 255})
+			}
+		}
+		var b bytes.Buffer
+		if asPNG {
+			png.Encode(&b, img)
+		} else {
+			jpeg.Encode(&b, img, nil)
+		}
+		return b.Bytes()
+	}
+	bigPNG, smallJPG := enc(1000, 1500, true), enc(300, 450, false)
+	heavyJPG := append(enc(300, 450, false), make([]byte, 100<<10)...) // small, but carrying 100 KB it doesn't need
+	var hits atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		switch r.URL.Path {
+		case "/big.png":
+			w.Write(bigPNG)
+		case "/small.jpg":
+			w.Write(smallJPG)
+		case "/heavy.jpg":
+			w.Write(heavyJPG)
+		case "/page.html":
+			w.Write([]byte("<html>not a poster</html>"))
+		case "/busy":
+			w.WriteHeader(503)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer srv.Close()
+
+	name, err := keepPoster(srv.URL + "/big.png")
+	if err != nil || !strings.HasSuffix(name, ".jpg") || !okPosterFile(name) {
+		t.Fatalf("big PNG: got %q, %v", name, err)
+	}
+	f, _ := os.Open(filepath.Join(posterDir(), name))
+	cfg, format, err := image.DecodeConfig(f)
+	f.Close()
+	if err != nil || format != "jpeg" || cfg.Width != 500 || cfg.Height != 750 {
+		t.Errorf("big PNG kept as %s %dx%d, %v; want a 500x750 jpeg", format, cfg.Width, cfg.Height, err)
+	}
+	small, err := keepPoster(srv.URL + "/small.jpg")
+	if b, _ := os.ReadFile(filepath.Join(posterDir(), small)); err != nil || !bytes.Equal(b, smallJPG) {
+		t.Errorf("small JPEG should be kept as it is: %q, %v", small, err)
+	}
+	heavy, err := keepPoster(srv.URL + "/heavy.jpg")
+	if fi, _ := os.Stat(filepath.Join(posterDir(), heavy)); err != nil || fi == nil || fi.Size() > 60<<10 {
+		t.Errorf("heavy JPEG should be saved again without what it doesn't need: %q, %v", heavy, err)
+	}
+	before := hits.Load()
+	if again, err := keepPoster(srv.URL + "/big.png"); again != name || err != nil || hits.Load() != before {
+		t.Errorf("a poster kept already was downloaded again: %q, %v", again, err)
+	}
+	for _, p := range []string{"/gone.jpg", "/page.html"} {
+		if _, err := keepPoster(srv.URL + p); err != errNotImage {
+			t.Errorf("%s: got %v, want errNotImage", p, err)
+		}
+	}
+	if _, err := keepPoster(srv.URL + "/busy"); err == nil || err == errNotImage {
+		t.Errorf("a server that's busy for now should be tried again later: %v", err)
+	}
+	if files, _ := os.ReadDir(posterDir()); len(files) != 3 {
+		t.Errorf("only the three posters should be in the folder: %v", files)
+	}
+}
+
+// The page loads kept posters from /posters/<name>; a name that isn't one of ours gets nothing, a
+// missing file sends the browser to the original link and saves it again, a new link is saved
+// again, and posters no title uses are tidied away at start.
+func TestPosterFile(t *testing.T) {
+	oldSt, oldDir, oldPath := st, dataDir, dataPath
+	dataDir = t.TempDir()
+	dataPath = filepath.Join(dataDir, "data.json")
+	t.Cleanup(func() { st, dataDir, dataPath = oldSt, oldDir, oldPath })
+	const kept, lost, img = "0123456789abcdef.jpg", "fedcba9876543210.jpg", "\xff\xd8\xff poster"
+	os.MkdirAll(posterDir(), 0o755)
+	os.WriteFile(filepath.Join(posterDir(), kept), []byte(img), 0o644)
+	st = Store{
+		Items: []Item{
+			{ID: "m1", T: "Heat", P: "https://example.com/heat.jpg", PF: kept, R: map[string]float64{}},
+			{ID: "m2", T: "Zodiac", P: "https://example.com/zodiac.jpg", PF: lost, R: map[string]float64{}},
+		},
+		IPs:    map[string]string{"192.0.2.1": "Liam"},
+		Tokens: map[string]string{},
+	}
+	get := func(name string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/posters/x", nil)
+		r.SetPathValue("name", name)
+		w := httptest.NewRecorder()
+		posterFile(w, r)
+		return w
+	}
+	if w := get(kept); w.Code != 200 || w.Body.String() != img || w.Header().Get("Content-Type") != "image/jpeg" ||
+		w.Header().Get("Cache-Control") != "private, max-age=31536000, immutable" {
+		t.Errorf("kept poster: got %d %q %v", w.Code, w.Body.String(), w.Header())
+	}
+	for _, bad := range []string{"../data.json", `..\data.json`, "0123456789ABCDEF.jpg", "0123456789abcdef.exe", "0123456789abcde.jpg", kept + ".tmp", "0000000000000000.jpg"} {
+		if w := get(bad); w.Code != 404 {
+			t.Errorf("%q: got %d, want 404", bad, w.Code)
+		}
+	}
+	if w := get(lost); w.Code != 302 || w.Header().Get("Location") != "https://example.com/zodiac.jpg" || st.Items[1].PF != "" {
+		t.Errorf("missing file: got %d to %q, pf %q", w.Code, w.Header().Get("Location"), st.Items[1].PF)
+	}
+
+	patch := func(body string) {
+		r := httptest.NewRequest("PATCH", "/api/items/m1", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.SetPathValue("id", "m1")
+		patchItem(httptest.NewRecorder(), r, "Liam")
+	}
+	if patch(`{"n":"great"}`); st.Items[0].PF != kept {
+		t.Errorf("notes changed the kept poster: %q", st.Items[0].PF)
+	}
+	if patch(`{"p":"https://example.com/heat2.jpg"}`); st.Items[0].PF != "" {
+		t.Errorf("a new poster link should be saved again: pf %q", st.Items[0].PF)
+	}
+
+	st.Items[0].PF = kept
+	os.WriteFile(filepath.Join(posterDir(), "1111111111111111.png"), []byte("old"), 0o644)
+	os.WriteFile(filepath.Join(posterDir(), "2222222222222222.jpg.tmp"), []byte("half"), 0o644)
+	tidyPosters()
+	if files, _ := os.ReadDir(posterDir()); len(files) != 1 || files[0].Name() != kept {
+		t.Errorf("after tidying: %v, want only %s", files, kept)
+	}
+
+	st.IPs = map[string]string{}
+	if w := get(kept); w.Code != 401 {
+		t.Errorf("not signed in: got %d", w.Code)
 	}
 }
 

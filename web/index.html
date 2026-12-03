@@ -622,10 +622,12 @@ const avgText=i=>{const n=nRated(i);return n?'Average ★ '+avgS(avg(i))+' from 
 const score=i=>{const n=nRated(i),mine=(i.r||{})[me];
   return '<button class="score'+(n?'':' none')+'" data-open="'+esc(i.id)+'" aria-label="'+esc(n?'Average '+avgS(avg(i))+' out of 10 from '+n+(n===1?' rating':' ratings'):avgText(i))+'"><b>'+(n?'★ '+avgS(avg(i)):'Rate')+'</b><small>'+(n?n+' rated'+(mine?'<span class="yo"> · you '+one(mine)+'</span>':''):'not yet')+'</small></button>'};
 const setStatus=t=>{$('#status').textContent=t||''};
-const poster=i=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="pos none" aria-hidden="true">'+esc((i.t||'?').replace(/^The /,'').charAt(0))+'</span>';
+// the laptop's own copy of a poster once it has kept one (quicker than the internet), else its link
+const pic=i=>i.pf&&i.pf!=='-'?'/posters/'+i.pf:i.p;
+const poster=i=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(pic(i))+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="pos none" aria-hidden="true">'+esc((i.t||'?').replace(/^The /,'').charAt(0))+'</span>';
 const noPoster=e=>{if(e.target.matches('img.wbg'))e.target.remove();if(e.target.matches('img.pos'))e.target.replaceWith(Object.assign(document.createElement('span'),{className:'pos none',textContent:e.target.dataset.t||''}))};
 // a poster big enough to show the title in its place when there's no image (reel and wall)
-const art=(i,lazy)=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(i.p)+'" alt="" data-t="'+esc(i.t)+'" draggable="false"'+(lazy?' loading="lazy"':'')+' referrerpolicy="no-referrer">':'<span class="pos none">'+esc(i.t)+'</span>';
+const art=(i,lazy)=>i.p&&i.p!=='-'?'<img class="pos" src="'+esc(pic(i))+'" alt="" data-t="'+esc(i.t)+'" draggable="false"'+(lazy?' loading="lazy"':'')+' referrerpolicy="no-referrer">':'<span class="pos none">'+esc(i.t)+'</span>';
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 const kindOf=i=>i.k==='show'?'Show':'Movie';
 
@@ -685,7 +687,7 @@ function renderReel(){
   const P=reelPools(),ok=m=>P[m].length>=(m==='next'?2:3),modes=Object.keys(REEL).filter(ok);
   if(!ok(reelMode))reelMode=modes[0]||'top';
   const list=P[reelMode];
-  const key=reelMode+'#'+modes.join()+'#'+list.map(i=>i.id+'|'+i.p+'|'+avg(i)+'|'+i.t+'|'+i.y).join('#');
+  const key=reelMode+'#'+modes.join()+'#'+list.map(i=>i.id+'|'+pic(i)+'|'+avg(i)+'|'+i.t+'|'+i.y).join('#');
   if(key===reelKey)return;
   if(!modes.length){clearReel();return}
   reelKey=key;
@@ -734,7 +736,7 @@ function setFront(f){
   cap.innerHTML='<b>'+esc(i.t)+'</b><span>'+meta.filter(Boolean).join(' · ')+'</span>';
   cap.setAttribute('aria-label','Open '+i.t);
   if(!spinning){cap.classList.remove('new');void cap.offsetWidth;cap.classList.add('new')}
-  setAmb(i.p&&i.p!=='-'?i.p:'');
+  setAmb(i.p&&i.p!=='-'?pic(i):'');
 }
 function setAmb(src){ // the front poster, blurred, glows behind the reel (cross-fades once it settles)
   clearTimeout(ambT);
@@ -983,7 +985,7 @@ function wrapCards(){
   if(rated.length){
     const fav=[...rated].sort((a,b)=>avg(b)-avg(a)||nRated(b)-nRated(a)||newer(a,b))[0],flop=[...rated].sort((a,b)=>avg(a)-avg(b)||nRated(b)-nRated(a)||newer(a,b))[0];
     const tied=rated.filter(i=>i!==fav&&avg(i)===avg(fav)).length;
-    add('wc-fav','Crowd favorite',(fav.p&&fav.p!=='-'?'<img class="wbg" src="'+esc(fav.p)+'" alt="" referrerpolicy="no-referrer">':'')+
+    add('wc-fav','Crowd favorite',(fav.p&&fav.p!=='-'?'<img class="wbg" src="'+esc(pic(fav))+'" alt="" referrerpolicy="no-referrer">':'')+
       '<div class="wrow">'+thumb(fav,'big')+'<div><h3 class="wh">'+esc(fav.t)+'</h3><p class="wn">★\u00a0'+avgS(avg(fav))+'</p><p class="wt">from '+plural(nRated(fav),'rating')+(fav.y?' · '+esc(fav.y):'')+(tied?'. Tied with '+plural(tied,'other')+' at the top.':'')+'</p></div></div>'+
       (flop!==fav&&avg(flop)<=3?'<p class="wt wfoot">Biggest letdown: <b>'+esc(flop.t)+'</b> at ★\u00a0'+avgS(avg(flop))+'</p>':''));
   }
@@ -1205,7 +1207,7 @@ function openSheet(id){
   const sh=$('#sheet');sh.setAttribute('aria-label',i.t);sh.className='sheet wide';
   const added=i.by?'Added by '+esc(i.by)+(i.at?' on '+new Date(i.at*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''):''; // local date, not UTC
   const hasP=i.p&&i.p!=='-';
-  sh.innerHTML=(hasP?'<img class="shbg" src="'+esc(i.p)+'" alt="" aria-hidden="true" referrerpolicy="no-referrer">':'')+
+  sh.innerHTML=(hasP?'<img class="shbg" src="'+esc(pic(i))+'" alt="" aria-hidden="true" referrerpolicy="no-referrer">':'')+
   '<div class="sh-h"><h2>'+(i.l==='next'?'Up next':'Watched')+'</h2><button class="btn" type="button" data-close>Done</button></div>'+
   '<div class="shg"><div class="shp">'+poster(i)+'<div class="shx" id="eX" aria-live="polite"></div><div class="plink"><label>Poster link<input id="eP" type="url" placeholder="Paste an image link" value="'+esc(i.p==='-'?'':i.p)+'"></label><p class="status">'+(!i.p?'Looking for a poster…':i.p==='-'?'No poster found. Paste an image link.':'Wrong poster? Paste another image link, or clear this box to search again.')+'</p></div></div><div class="shf">'+
   '<label>Title<input id="eT" maxlength="120" value="'+esc(i.t)+'"></label>'+
@@ -1217,7 +1219,7 @@ function openSheet(id){
   (i.l==='watched'?'<label>Watched on<input id="eD" type="date" value="'+esc(i.d)+'"></label>':'')+
   (added?'<p class="status">'+added+'</p>':'')+
   '<div class="acts"><button class="ghost" type="button" data-move>'+(i.l==='next'?'Mark as watched':'Move to Up next')+'</button><button class="ghost del" type="button" data-del>Remove</button></div></div></div>';
-  openX=null;glowSheet(hasP?i.p:'',()=>openId===id); // before it shows, so a color found earlier is there from the start
+  openX=null;glowSheet(hasP?pic(i):'',()=>openId===id); // before it shows, so a color found earlier is there from the start
   $('#scrim').hidden=false;sh.hidden=false;
   $('#eT').oninput=e=>{const v=e.target.value.trim();if(v)queuePatch(id,{t:v})};
   $('#eY').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');queuePatch(id,{y:e.target.value})};
