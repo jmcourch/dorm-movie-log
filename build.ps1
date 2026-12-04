@@ -57,8 +57,14 @@ try {
         $dir = $reg.InstallLocation
         if (-not $dir -and $reg.UninstallString) { $dir = Split-Path ($reg.UninstallString -replace '"', '') }
         if (-not $dir) { $dir = Join-Path $env:ProgramFiles 'Dorm Movie Log' }
-        # Start it as you (not as administrator), quietly, like it does at Windows startup
-        Start-Process -FilePath (Join-Path $dir 'DormMovieLog.exe') -ArgumentList '-background'
+        # Start it as you (not as administrator), quietly, like it does at Windows startup. Windows
+        # starts it (WMI), not this window: run from an app's own terminal (the Claude desktop app's,
+        # say), a program started from here would share that app's private copy of AppData, and the
+        # list would be saved there instead of in %LOCALAPPDATA%\DormMovieLog, then seem lost after
+        # the next restart, when Windows starts the app the usual way.
+        $exe = Join-Path $dir 'DormMovieLog.exe'
+        $run = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$exe`" -background"; CurrentDirectory = $dir }
+        if ($run.ReturnValue -ne 0) { throw "Updated, but couldn't start it (error $($run.ReturnValue)). Open Dorm Movie Log from the Start menu." }
         Write-Host "`nUpdated and running. Pages your friends have open switch to the new version by themselves." -ForegroundColor Green
     }
 } catch {
