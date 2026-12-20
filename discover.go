@@ -36,6 +36,8 @@ type screen struct {
 	taste bool
 	mine  bool // the favorites are the signed-in person's own, not the crew's
 	votes int  // how many of TMDB's users must have voted on a title
+	max   int  // at most this many minutes (TMDB's own filter goes by any cut of a film, so they're checked)
+	old   bool // older films aren't held back
 	find  []string
 }
 
@@ -45,14 +47,14 @@ var screens = map[string]screen{
 	"crew":  {taste: true, votes: 5000, find: []string{greats}},
 	"you":   {taste: true, mine: true, votes: 5000, find: []string{greats}},
 	"laugh": {votes: 1500, find: []string{"with_genres=35&without_genres=16,10751,10749&vote_average.gte=6.7"}},
-	"scare": {votes: 1000, find: []string{"with_genres=27&without_genres=16&vote_average.gte=6.4"}},
+	"scare": {votes: 1000, find: []string{"with_genres=27&without_genres=16,10752&vote_average.gte=6.4"}},
 	"mind":  {votes: 1000, find: []string{"with_genres=9648,53&vote_average.gte=7", "with_genres=878,53&vote_average.gte=7"}},
 	"boom":  {votes: 2500, find: []string{"with_genres=28&without_genres=16,10751&vote_average.gte=6.8"}},
-	"cry":   {votes: 800, find: []string{"with_genres=18,10749&without_genres=35,16&vote_average.gte=7.3", "with_genres=18&without_genres=28,12,35,53,80,878,27,16&vote_average.gte=7.8"}},
-	"short": {votes: 800, find: []string{"with_runtime.gte=60&with_runtime.lte=95&without_genres=10751,99,10402&vote_average.gte=6.8"}},
+	"cry":   {votes: 800, find: []string{"with_genres=18,10749&without_genres=35,16,10752&vote_average.gte=7.3", "with_genres=18&without_genres=28,12,35,53,80,878,27,16,10752&vote_average.gte=7.8"}},
+	"short": {votes: 800, max: 95, find: []string{"with_runtime.gte=60&with_runtime.lte=95&without_genres=10751,99,10402&vote_average.gte=6.8"}},
 	"gems":  {votes: 200, find: []string{"vote_count.lte=1500&with_runtime.gte=70&without_genres=99,10402,10770,16&vote_average.gte=7.3"}},
-	"new":   {votes: 150, find: []string{"primary_release_date.gte={yearago}&without_genres=99,10402&vote_average.gte=6.4"}},
-	"old":   {votes: 2500, find: []string{"primary_release_date.gte=1960-01-01&primary_release_date.lte=1999-12-31&vote_average.gte=7.5"}},
+	"new":   {votes: 150, find: []string{"primary_release_date.gte={yearago}&without_genres=99,10402,10751&vote_average.gte=6.4"}},
+	"old":   {votes: 2500, old: true, find: []string{"primary_release_date.gte=1960-01-01&primary_release_date.lte=1999-12-31&vote_average.gte=7.5"}},
 	"shows": {tv: true, votes: 600, find: []string{"without_genres=10762,10763,10764,10766,10767&vote_average.gte=8"}},
 }
 
@@ -78,8 +80,9 @@ func genreNames(ids []int) string {
 }
 
 // findTitles runs a screen's TMDB searches: the best known, the best rated and the ones people are
-// looking at now, two pages of each. Answers are kept for 12 hours with the recommendations.
-func findTitles(key string, s screen) ([]Pick, error) {
+// looking at now, two pages of each. Answers are kept for 12 hours with the recommendations. It also
+// says how many people voted on each, for the ranking.
+func findTitles(key string, s screen) ([]Pick, map[string]int, error) {
 	media, date := "movie", "primary_release_date"
 	if s.tv {
 		media, date = "tv", "first_air_date"
@@ -125,11 +128,11 @@ func findTitles(key string, s screen) ([]Pick, error) {
 	}
 	wg.Wait()
 	var out []Pick
-	seen := map[string]bool{}
+	votes := map[string]int{}
 	for _, rs := range got {
 		for _, r := range rs {
-			if p := r.pick(media); !seen[p.TM] && okResult(r, media, s.votes) {
-				seen[p.TM] = true
+			if p := r.pick(media); votes[p.TM] == 0 && okResult(r, media, s.votes) {
+				votes[p.TM] = r.Votes
 				out = append(out, p)
 			}
 		}
@@ -137,11 +140,35 @@ func findTitles(key string, s screen) ([]Pick, error) {
 	if len(out) == 0 {
 		for _, err := range errs {
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 	}
-	return out, nil
+	return out, votes, nil
+}
+
+// within keeps the titles that run at most max minutes, in their order. Runtimes come with the extras,
+// which the page asks for anyway when a title goes up (and are kept for 12 hours too).
+func within(key string, ps []Pick, max int) []Pick {
+	ok := make([]bool, len(ps))
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, 8)
+	for i, p := range ps {
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			x, err := extrasFor(key, Item{T: p.T, Y: p.Y, K: p.K, TM: p.TM})
+			ok[i] = err == nil && x.RT > 0 && x.RT <= max
+		})
+	}
+	wg.Wait()
+	var out []Pick
+	for i, p := range ps {
+		if ok[i] {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // daily is a number from 0 to 1 for a title that changes every day: it stirs the order, so there's
@@ -184,9 +211,13 @@ func discover(w http.ResponseWriter, r *http.Request) {
 		failTMDB(w, err)
 		return
 	}
-	like = slices.DeleteFunc(like, func(c *cand) bool { return (c.p.K == "show") != s.tv })
+	// being like a favorite isn't enough: the ones people didn't think much of are out, the best count for more
+	like = slices.DeleteFunc(like, func(c *cand) bool { return (c.p.K == "show") != s.tv || c.p.SC > 0 && c.p.SC < 6.4 })
 	for _, c := range like {
 		c.score *= 0.7 + 0.6*daily(c.p.TM)
+		if c.p.SC > 0 {
+			c.score *= min((c.p.SC-5)/2, 1.6)
+		}
 	}
 
 	// still open to this person: not on the list, and not voted on by them (call it with mu held)
@@ -204,26 +235,33 @@ func discover(w http.ResponseWriter, r *http.Request) {
 		mu.Unlock()
 	}
 	if len(out) < showMin {
-		more, err := findTitles(key, s)
+		more, votes, err := findTitles(key, s)
 		if err != nil && len(out) == 0 {
 			log.Println("discover:", err)
 			failTMDB(w, err)
 			return
 		}
-		// well rated first, one like the crew's favorites counting for more, stirred a little every day
+		// well rated and well known first, one like the crew's favorites counting for more and a really old
+		// one for less (except where that's the idea), stirred a little every day
 		liked := map[string]*cand{}
 		for _, c := range like {
 			liked[c.p.TM] = c
 		}
 		rank := map[string]float64{}
 		for i, p := range more {
-			rank[p.TM] = (p.SC-6)/3 + 0.7*daily(p.TM)
+			rank[p.TM] = (p.SC-6)/3 + 0.7*daily(p.TM) + 0.45*(math.Log10(float64(max(votes[p.TM], 1)))-3.5)
+			if !s.old && p.Y < "1980" {
+				rank[p.TM] -= 0.4
+			}
 			if c := liked[p.TM]; c != nil {
 				more[i].Why = c.p.Why
 				rank[p.TM] += 0.3 + math.Min(c.score, 3)/3
 			}
 		}
 		slices.SortStableFunc(more, func(a, b Pick) int { return cmp.Compare(rank[b.TM], rank[a.TM]) })
+		if s.max > 0 {
+			more = within(key, more[:min(len(more), showMax)], s.max)
+		}
 		mu.Lock()
 		for _, p := range more {
 			if len(out) < showMax && open(p) && !slices.ContainsFunc(out, func(o Pick) bool { return o.TM == p.TM }) {

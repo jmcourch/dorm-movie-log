@@ -82,7 +82,12 @@ func TestDiscover(t *testing.T) {
 			}
 		}
 	}
+	// TMDB's search lets a three-hour film through as short (and one with no runtime): the laptop checks
+	if _, got, _ := showing(t, 1, "short"); !reflect.DeepEqual(got, []string{"Collateral"}) {
+		t.Errorf("short: got %v", got)
+	}
 	before := calls()
+	showing(t, 2, "short")
 	showing(t, 2, "laugh")
 	showing(t, 2, "crew")
 	if calls() != before {

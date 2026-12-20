@@ -117,10 +117,17 @@ func fakeTMDB(t *testing.T) func() int64 {
 			w.Write([]byte(`{"id":114410,"episode_run_time":[24],"genres":[{"id":16,"name":"Animation"},{"id":10759,"name":"Action & Adventure"}],` +
 				`"videos":{"results":[]},"watch/providers":{"results":{"JP":{"link":"https://www.themoviedb.org/tv/114410/watch?locale=JP","flatrate":[{"provider_name":"Crunchyroll","logo_path":"/cr.jpg"}]}}}` + cast + `}`))
 		case "/movie/1":
-			w.Write([]byte(`{"id":1,"title":"Collateral","release_date":"2004-08-05","poster_path":"/col.jpg","backdrop_path":"/col-wide.jpg","vote_average":7.2,"vote_count":7000,"overview":"A cab driver picks up a hitman.","genres":[{"id":80,"name":"Crime"},{"id":53,"name":"Thriller"}]}`))
+			w.Write([]byte(`{"id":1,"title":"Collateral","release_date":"2004-08-05","poster_path":"/col.jpg","backdrop_path":"/col-wide.jpg","vote_average":7.2,"vote_count":7000,"runtime":90,"overview":"A cab driver picks up a hitman.","genres":[{"id":80,"name":"Crime"},{"id":53,"name":"Thriller"}]}`))
 		case "/discover/movie": // the same titles on every page, as long as the search asks for comedies
 			if q.Get("with_genres") == "35" && q.Get("vote_count.gte") == "1500" && q.Get("primary_release_date.lte") == today() {
 				w.Write([]byte(comedies))
+				return
+			}
+			if q.Get("with_runtime.lte") == "95" {
+				w.Write([]byte(`{"results":[
+					{"id":1,"title":"Collateral","release_date":"2004-08-05","poster_path":"/col.jpg","vote_average":7.2,"vote_count":7000},
+					{"id":949,"title":"A Long One","release_date":"1994-08-05","poster_path":"/lo.jpg","vote_average":7.9,"vote_count":7000},
+					{"id":404,"title":"Who Knows","release_date":"1994-08-05","poster_path":"/wk.jpg","vote_average":7.9,"vote_count":7000}]}`))
 				return
 			}
 			w.Write([]byte(`{"results":[]}`))
