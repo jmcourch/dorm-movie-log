@@ -761,7 +761,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const VER='__PAGE_VERSION__'; // filled in by the server; see maybeUpdate()
 let CREW=['Jake','Liam','Owen'],OWNER='Jacob',me='',S={rev:0,items:[]},SEARCH=false,LOCAL=false,TS=[],newVer='';
-let tab={'#up-next':'next','#wrapped':'wrapped','#discover':'find'}[location.hash]||'watched',q='',sort='added',kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='',story=null;
+let tab={'#up-next':'next','#wrapped':'wrapped','#discover':'find'}[location.hash]||'watched',q='',sorts={watched:'rating',next:'added'},kind='movie',openId=null,toastT=null,pend={},pendT=null,offline=false,picked='',story=null;
 document.body.classList.toggle('finding',tab==='find'); // so it doesn't open with the whole sign and then lose it
 const avg=i=>{const v=Object.values(i.r||{}).filter(n=>n>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
 const byId=id=>S.items.find(i=>i.id===id);
@@ -1026,7 +1026,7 @@ function render(){
   if(tab==='wrapped'){renderWrapped();return}
   if(find){dxTick();return}
   const dest=tab==='watched'?'Watched':'Up next';$('#aGo').innerHTML='Add<span class="agl"> to '+dest+'</span>';$('#aGo').setAttribute('aria-label','Add to '+dest);
-  const base=tab==='watched'?W:N;
+  const base=tab==='watched'?W:N,sort=sorts[tab];$('#sort').value=sort; // each list keeps its own order: Watched opens on Top rated, Up next as added
   const num=new Map(base.map((i,n)=>[i.id,n+1]));
   let rows=base.filter(i=>!q||i.t.toLowerCase().includes(q));
   if(sort==='az')rows=[...rows].sort((a,b)=>a.t.replace(/^The /,'').localeCompare(b.t.replace(/^The /,'')));
@@ -2226,7 +2226,7 @@ $('#add').addEventListener('submit',async e=>{
   try{apply(await api('POST','/api/items',{t,y:$('#aY').value,k:kind,l:tab}));$('#aT').value='';$('#aY').value='';q='';$('#q').value='';render();toast('Added “'+t+'”')}catch(err){oops(err)}
 });
 $('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
-$('#sort').onchange=e=>{sort=e.target.value;render()};
+$('#sort').onchange=e=>{sorts[tab]=e.target.value;render()};
 $('#list').onclick=async e=>{
   const w=e.target.closest('[data-watch]');
   if(w){try{apply(await api('PATCH','/api/items/'+encodeURIComponent(w.dataset.watch),{l:'watched'}));toast('Moved to Watched. Tap it to rate.')}catch(err){oops(err)}return}
