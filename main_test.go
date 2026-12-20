@@ -44,10 +44,11 @@ const heatExtras = `,"videos":{"results":[
 	{"id":380,"name":"Robert De Niro","character":"Neil McCauley","profile_path":"/bad path.jpg","order":1},
 	{"id":9,"name":"  ","character":"Nobody","order":3},
 	{"id":11,"name":"Extra 1","order":4},{"id":12,"name":"Extra 2","order":5},{"id":13,"name":"Extra 3","order":6},
-	{"id":14,"name":"Extra 4","order":7},{"id":15,"name":"Extra 5","order":8},{"id":16,"name":"Extra 6","order":9}]}`
+	{"id":14,"name":"Extra 4","order":7},{"id":15,"name":"Extra 5","order":8},{"id":16,"name":"Extra 6","order":9}]},
+"tagline":"A Los Angeles Crime Saga","images":{"logos":[{"file_path":"/heat-logo.svg"},{"file_path":"/heat-logo.png"},{"file_path":"/other.png"}]}`
 
 // Chainsaw Man's cast over all its seasons: the main actors are the ones in the most episodes.
-const chainsawCast = `,"aggregate_credits":{"cast":[
+const chainsawCast = `,"number_of_seasons":2,"aggregate_credits":{"cast":[
 	{"id":20,"name":"Guest Star","roles":[{"character":"Zombie","episode_count":1}],"total_episode_count":1,"order":0},
 	{"id":21,"name":"Kikunosuke Toya","profile_path":"/kt.jpg","roles":[{"character":"Chainsaw Man","episode_count":3},{"character":"Denji","episode_count":12}],"total_episode_count":12,"order":1},
 	{"id":22,"name":"Fairouz Ai","roles":[{"character":"Power","episode_count":10}],"total_episode_count":10,"order":2}]}`
@@ -68,6 +69,12 @@ const heatRecs = `{"results":[
 const chainsawRecs = `{"results":[
 	{"id":9,"media_type":"tv","name":"Jujutsu Kaisen","first_air_date":"2020-10-03","poster_path":"/jjk.jpg","vote_count":4000},
 	{"id":8,"media_type":"tv","name":"Both Lists","first_air_date":"2010-01-01","poster_path":"/both.jpg","vote_count":500}]}`
+
+const comedies = `{"results":[
+	{"id":30,"title":"Superbad","release_date":"2007-08-17","poster_path":"/sb.jpg","backdrop_path":"/sb-wide.jpg","genre_ids":[35],"vote_average":7.26,"vote_count":7000},
+	{"id":1,"title":"Collateral","release_date":"2004-08-05","poster_path":"/col.jpg","vote_average":7.2,"vote_count":7000},
+	{"id":31,"title":"Hardly Seen","release_date":"2009-01-01","poster_path":"/hs.jpg","vote_average":9,"vote_count":40},
+	{"id":7,"title":"Spider-Man","release_date":"2002-05-01","poster_path":"/sm.jpg","vote_average":7.3,"vote_count":20000}]}`
 
 // A stand-in for TMDB with one movie, one show and a key that it accepts. It returns how many
 // requests it has had.
@@ -96,7 +103,7 @@ func fakeTMDB(t *testing.T) func() int64 {
 			w.Write([]byte(`{"results":[]}`))
 		case "/movie/949":
 			extras := ""
-			if q.Get("append_to_response") == "videos,watch/providers,credits" {
+			if q.Get("append_to_response") == "videos,watch/providers,credits,images" {
 				extras = heatExtras
 			}
 			w.Write([]byte(`{"id":949,"runtime":170,"vote_average":7.946,"vote_count":7123,"overview":"  A group of high-end professional thieves\r\n\r\nstart to feel the heat. ","genres":[{"id":80,"name":"Crime"},{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]` + extras + `}`))
@@ -104,11 +111,19 @@ func fakeTMDB(t *testing.T) func() int64 {
 			w.Write([]byte(`{"id":2,"runtime":95,"vote_average":9.5,"vote_count":4,"overview":"Hardly anyone saw it.","genres":[{"id":35,"name":"Comedy"}]}`))
 		case "/tv/114410": // no trailer, and streaming only outside the US
 			cast := ""
-			if q.Get("append_to_response") == "videos,watch/providers,aggregate_credits" {
+			if q.Get("append_to_response") == "videos,watch/providers,aggregate_credits,images" {
 				cast = chainsawCast
 			}
 			w.Write([]byte(`{"id":114410,"episode_run_time":[24],"genres":[{"id":16,"name":"Animation"},{"id":10759,"name":"Action & Adventure"}],` +
 				`"videos":{"results":[]},"watch/providers":{"results":{"JP":{"link":"https://www.themoviedb.org/tv/114410/watch?locale=JP","flatrate":[{"provider_name":"Crunchyroll","logo_path":"/cr.jpg"}]}}}` + cast + `}`))
+		case "/movie/1":
+			w.Write([]byte(`{"id":1,"title":"Collateral","release_date":"2004-08-05","poster_path":"/col.jpg","backdrop_path":"/col-wide.jpg","vote_average":7.2,"vote_count":7000,"overview":"A cab driver picks up a hitman.","genres":[{"id":80,"name":"Crime"},{"id":53,"name":"Thriller"}]}`))
+		case "/discover/movie": // the same titles on every page, as long as the search asks for comedies
+			if q.Get("with_genres") == "35" && q.Get("vote_count.gte") == "1500" && q.Get("primary_release_date.lte") == today() {
+				w.Write([]byte(comedies))
+				return
+			}
+			w.Write([]byte(`{"results":[]}`))
 		case "/movie/949/recommendations":
 			w.Write([]byte(heatRecs))
 		case "/tv/114410/recommendations":
@@ -139,7 +154,7 @@ func TestTMDBInfo(t *testing.T) {
 		{"show: genres but no runtime, blurb or votes", "good", Item{T: "Chainsaw Man (the series)", Y: "2022", K: "show"}, titleInfo{G: "Animation,Action & Adventure"}, nil},
 		{"score from 4 votes isn't kept", "good", Item{T: "Obscure", K: "movie", TM: "movie/2"}, titleInfo{"Comedy", 95, "Hardly anyone saw it.", 0}, nil},
 		{"unknown title", "good", Item{T: "Nothing Like It", Y: "2001", K: "movie"}, titleInfo{}, nil},
-		{"id TMDB doesn't have", "good", Item{T: "Gone", K: "movie", TM: "movie/1"}, titleInfo{}, nil},
+		{"id TMDB doesn't have", "good", Item{T: "Gone", K: "movie", TM: "movie/404"}, titleInfo{}, nil},
 		{"key no longer accepted", "bad", Item{T: "Heat", Y: "1995", K: "movie"}, titleInfo{}, errBadKey},
 	}
 	for _, c := range cases {
@@ -183,6 +198,7 @@ func TestTMDBExtras(t *testing.T) {
 	x, err := tmdbExtras("good", "movie/949")
 	want := Extras{
 		TM: "movie/949", Score: 7.9, Votes: 7123, // TMDB's users, rounded to one decimal
+		Tag: "A Los Angeles Crime Saga", RT: 170, Art: "https://image.tmdb.org/t/p/w500/heat-logo.png", // not the SVG
 		Trailer: "bbbbbbbbbbb", TName: "Official Trailer",
 		Link:   "https://www.themoviedb.org/movie/949-heat/watch?locale=US",
 		Stream: []Provider{{"Netflix", logo("nf.jpg")}, {"Max", logo("max.jpg")}},
@@ -198,13 +214,13 @@ func TestTMDBExtras(t *testing.T) {
 		t.Errorf("movie: got %+v, %v; want %+v", x, err, want)
 	}
 	show := noExtras()
-	show.TM = "tv/114410" // found: its cast, but no votes, trailer or US services
+	show.TM, show.Seasons = "tv/114410", 2 // found: its cast, but no votes, trailer or US services
 	show.Cast = []Actor{{21, "Kikunosuke Toya", "Denji", face("kt.jpg")}, {22, "Fairouz Ai", "Power", ""}, {20, "Guest Star", "Zombie", ""}}
 	if x, err := tmdbExtras("good", "tv/114410"); err != nil || !reflect.DeepEqual(x, show) {
 		t.Errorf("show with nothing in the US: got %+v, %v; want %+v", x, err, show)
 	}
 	empty := noExtras()
-	if x, err := tmdbExtras("good", "movie/1"); err != nil || !reflect.DeepEqual(x, empty) {
+	if x, err := tmdbExtras("good", "movie/404"); err != nil || !reflect.DeepEqual(x, empty) {
 		t.Errorf("id TMDB doesn't have: got %+v, %v", x, err)
 	}
 	if _, err := tmdbExtras("bad", "movie/949"); err != errBadKey {

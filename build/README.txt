@@ -61,6 +61,13 @@ Trailers, where to watch and the cast
   Tap the trailer to play it big; tap Close or press Esc when you're done.
   Tap a service's logo to see all the options.
 
+Discover
+  With smart search on, the Discover tab is your own movie theater: one
+  movie at a time goes up on the big screen, with its trailer and where to
+  stream it. Tap "I'm in" or "Pass" (or swipe, or use the arrow keys). When
+  two of you are in, it goes on Up next by itself. Pick a mood from the board
+  under the screen, and look for tickets that need one more vote.
+
 More like this
   With smart search on, the Up next tab suggests movies and shows like the
   crew's favorites (anything you've watched and rated 7 stars or more on

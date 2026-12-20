@@ -93,6 +93,8 @@ type Store struct {
 	TMDB string `json:"tmdb,omitempty"`
 	// let friends connect over Tailscale (see tailscale.go); turned on from the laptop
 	TS bool `json:"ts,omitempty"`
+	// who wants to watch (or passed on) what on the Discover tab: TMDB id -> votes (see discover.go)
+	Wants map[string]*Want `json:"wants,omitempty"`
 }
 
 var (
@@ -162,6 +164,11 @@ func fix() {
 	for i := range st.Items {
 		if st.Items[i].R == nil {
 			st.Items[i].R = map[string]float64{}
+		}
+	}
+	for tm, w := range st.Wants {
+		if w == nil || len(w.V) == 0 || !okTM(tm) {
+			delete(st.Wants, tm)
 		}
 	}
 }
@@ -321,7 +328,9 @@ func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func listLocked() map[string]any { return map[string]any{"rev": st.Rev, "items": st.Items} }
+func listLocked() map[string]any {
+	return map[string]any{"rev": st.Rev, "items": st.Items, "wants": wantsLocked()}
+}
 
 func changedLocked() { st.Rev++; saveLocked() }
 
@@ -762,6 +771,10 @@ type tmdbResult struct {
 	Overview  string `json:"overview"`
 	Adult     bool   `json:"adult"`
 	Votes     int    `json:"vote_count"`
+	// for the Discover tab's screen
+	Backdrop string  `json:"backdrop_path"`
+	GenreIDs []int   `json:"genre_ids"`
+	Score    float64 `json:"vote_average"`
 }
 
 // Hit is one smart-search suggestion, in the same short field names as Item.
@@ -963,7 +976,8 @@ type Actor struct {
 // Extras is what the details window shows besides the list's own data: a YouTube trailer, where
 // the title is streaming, renting or free in watchRegion, its main actors, and how TMDB's users
 // rate it. Link is TMDB's where-to-watch page, which links on to each service. TM is the TMDB id
-// the answer is for (the page links a movie to Letterboxd with it).
+// the answer is for (the page links a movie to Letterboxd with it). Discover's screen also shows
+// its tagline, its runtime (or seasons) and its title as drawn for the poster (Art).
 type Extras struct {
 	TM      string     `json:"tm,omitempty"`
 	Trailer string     `json:"trailer,omitempty"` // YouTube video id
@@ -975,6 +989,10 @@ type Extras struct {
 	Free    []Provider `json:"free"`
 	Rent    []Provider `json:"rent"` // to rent or buy
 	Cast    []Actor    `json:"cast"`
+	Tag     string     `json:"tag,omitempty"`
+	RT      int        `json:"rt,omitempty"`      // minutes, movies only
+	Seasons int        `json:"seasons,omitempty"` // shows only
+	Art     string     `json:"art,omitempty"`
 }
 
 func noExtras() Extras {
@@ -1028,6 +1046,9 @@ func tmdbExtras(key, id string) (x Extras, err error) {
 	var d struct {
 		VoteAverage float64  `json:"vote_average"`
 		VoteCount   int      `json:"vote_count"`
+		Tagline     string   `json:"tagline"`
+		Runtime     int      `json:"runtime"`
+		Seasons     int      `json:"number_of_seasons"`
 		Credits     castList `json:"credits"`
 		Shows       castList `json:"aggregate_credits"`
 		Videos      struct {
@@ -1042,6 +1063,11 @@ func tmdbExtras(key, id string) (x Extras, err error) {
 				Flatrate, Free, Ads, Rent, Buy []service
 			} `json:"results"`
 		} `json:"watch/providers"`
+		Images struct {
+			Logos []struct {
+				Path string `json:"file_path"`
+			} `json:"logos"`
+		} `json:"images"`
 	}
 	x = noExtras()
 	// a show's main actors are the ones in the most episodes (its plain credits are only the latest season's)
@@ -1052,7 +1078,8 @@ func tmdbExtras(key, id string) (x Extras, err error) {
 	res, err := tmdbGet(key, "/"+id, url.Values{
 		"language":               {"en-US"},
 		"include_video_language": {"en,null"},
-		"append_to_response":     {"videos,watch/providers," + credits},
+		"include_image_language": {"en"},
+		"append_to_response":     {"videos,watch/providers," + credits + ",images"},
 	})
 	if err != nil {
 		return x, err
@@ -1066,10 +1093,21 @@ func tmdbExtras(key, id string) (x Extras, err error) {
 	case res.StatusCode != 200:
 		return x, fmt.Errorf("tmdb: %s", res.Status)
 	}
-	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&d); err != nil {
+	if err := json.NewDecoder(io.LimitReader(res.Body, 6<<20)).Decode(&d); err != nil { // a long-running show's cast and pictures add up
 		return x, err
 	}
-	x.TM = id
+	x.TM, x.Tag = id, shortBlurb(d.Tagline, 160)
+	if strings.HasPrefix(id, "tv/") {
+		x.Seasons = min(max(d.Seasons, 0), 100)
+	} else if d.Runtime > 0 && d.Runtime < 1000 {
+		x.RT = d.Runtime
+	}
+	for _, l := range d.Images.Logos { // TMDB's best liked comes first; an SVG isn't served in this size
+		if strings.HasSuffix(l.Path, ".png") {
+			x.Art = tmdbImg("w500", l.Path)
+			break
+		}
+	}
 	if d.VoteCount > 0 && d.VoteAverage > 0 && d.VoteAverage <= 10 {
 		x.Score, x.Votes = math.Round(d.VoteAverage*10)/10, d.VoteCount
 	}
@@ -1234,11 +1272,15 @@ func failTMDB(w http.ResponseWriter, err error) {
 // average) that aren't on the list yet, from TMDB's recommendations for each favorite. A title
 // recommended for several favorites, or near the top for a well-loved one, comes first.
 
-// Pick is one suggestion: the title, what it's about, and which favorites it's like.
+// Pick is one suggestion: the title, what it's about, and which favorites it's like. The Discover
+// tab shows the same ones, with their backdrop, genres and TMDB users' score.
 type Pick struct {
 	Hit
 	O   string   `json:"o,omitempty"`
-	Why []string `json:"why"` // ids of the crew's titles it's like, the closest first (at most 2)
+	Why []string `json:"why"`         // ids of the crew's titles it's like, the closest first (at most 2)
+	B   string   `json:"b,omitempty"` // a wide still from it
+	G   string   `json:"g,omitempty"`
+	SC  float64  `json:"sc,omitempty"` // out of 10, one decimal
 }
 
 const (
@@ -1248,7 +1290,7 @@ const (
 
 var (
 	recMu    sync.Mutex
-	recCache = map[string]recEntry{} // a favorite's lookKey -> its TMDB id and recommendations
+	recCache = map[string]recEntry{} // a favorite's lookKey -> its TMDB id and recommendations, or a discover search -> what it found
 )
 
 type recEntry struct {
@@ -1273,37 +1315,35 @@ func recsFor(key string, it Item) (id string, recs []tmdbResult, err error) {
 	if err != nil {
 		return "", nil, err
 	}
-	recMu.Lock()
-	if len(recCache) >= 300 {
-		clear(recCache)
-	}
-	recCache[look] = recEntry{id: id, recs: recs, at: time.Now()}
-	recMu.Unlock()
+	keepRecs(look, recEntry{id: id, recs: recs, at: time.Now()})
 	return id, recs, nil
 }
 
-// picks answers GET /api/picks. It goes online, so the lock is held only to read the list and,
-// at the end, to leave out what's on it.
-func picks(w http.ResponseWriter, r *http.Request) {
-	_, key, ok := signedIn(w, r)
-	if !ok {
-		return
+// keepRecs keeps an answer from TMDB (a laptop that runs for weeks doesn't collect them forever).
+func keepRecs(look string, e recEntry) {
+	recMu.Lock()
+	defer recMu.Unlock()
+	if len(recCache) >= 400 {
+		clear(recCache)
 	}
-	if key == "" {
-		writeJSON(w, 200, map[string]any{"ready": false})
-		return
-	}
-	type fav struct {
-		it Item
-		w  float64 // how much it counts: 3½ stars a little, 5 stars four times as much
-		n  int
-	}
+	recCache[look] = e
+}
+
+// fav is a title somebody loved, and how much it counts: 3½ stars a little, 5 stars four times as much.
+type fav struct {
+	it Item
+	w  float64
+	n  int // how many people rated it
+}
+
+// favsLocked lists the crew's favorites, or with a name that person's own, the best loved first (then
+// the most rated, then the most recent).
+func favsLocked(who string) []fav {
 	var favs []fav
-	mu.Lock()
 	for _, it := range st.Items {
 		sum, n := 0.0, 0
-		for _, v := range it.R {
-			if v > 0 {
+		for name, v := range it.R {
+			if v > 0 && (who == "" || name == who) {
 				sum, n = sum+v, n+1
 			}
 		}
@@ -1311,12 +1351,43 @@ func picks(w http.ResponseWriter, r *http.Request) {
 			favs = append(favs, fav{it, sum/float64(n) - 3, n})
 		}
 	}
-	mu.Unlock()
-	slices.SortStableFunc(favs, func(a, b fav) int { // best loved first, then most rated, then most recent
+	slices.SortStableFunc(favs, func(a, b fav) int {
 		return cmp.Or(cmp.Compare(b.w, a.w), b.n-a.n, strings.Compare(b.it.D, a.it.D), cmp.Compare(b.it.At, a.it.At))
 	})
-	favs = favs[:min(len(favs), pickFavs)]
+	return favs
+}
 
+// cand is a title on its way to being suggested.
+type cand struct {
+	p     Pick
+	score float64
+	from  map[string]float64 // favorite's id -> what it added to the score
+}
+
+// okResult reports whether a TMDB result can be suggested: out already, with a poster, not for adults
+// only, and seen by enough people that it isn't an obscure one.
+func okResult(r tmdbResult, media string, minVotes int) bool {
+	date := r.Released
+	if media == "tv" {
+		date = r.FirstAir
+	}
+	return (media == "movie" || media == "tv") && !r.Adult && r.Poster != "" && r.Votes >= minVotes &&
+		date != "" && date <= today() && clean(r.hit(media).T, 120) != ""
+}
+
+func (r tmdbResult) pick(media string) Pick {
+	p := Pick{Hit: r.hit(media), O: shortBlurb(r.Overview, 600), B: tmdbImg("w1280", r.Backdrop), G: genreNames(r.GenreIDs)}
+	p.T = clean(p.T, 120)
+	if r.Votes >= minVotes && r.Score > 0 && r.Score <= 10 {
+		p.SC = math.Round(r.Score*10) / 10
+	}
+	return p
+}
+
+// suggest merges TMDB's recommendations for each favorite, in the order TMDB first listed them. It
+// goes online (unless they're still cached), and only fails when there's nothing to show for it or
+// the key stopped working.
+func suggest(key string, favs []fav) ([]*cand, error) {
 	type answer struct {
 		media string
 		recs  []tmdbResult
@@ -1336,15 +1407,9 @@ func picks(w http.ResponseWriter, r *http.Request) {
 	}
 	wg.Wait()
 
-	type cand struct {
-		p     Pick
-		score float64
-		from  map[string]float64 // favorite's id -> what it added to the score
-	}
 	cands := map[string]*cand{}
-	var order []string
+	var list []*cand
 	var failed error
-	now := today()
 	for i, a := range got {
 		if a.err != nil {
 			if failed == nil || errors.Is(a.err, errBadKey) {
@@ -1357,46 +1422,28 @@ func picks(w http.ResponseWriter, r *http.Request) {
 			if media != "movie" && media != "tv" {
 				media = a.media
 			}
-			date := r.Released
-			if media == "tv" {
-				date = r.FirstAir
+			votes := 500
+			if media == "tv" { // shows get fewer
+				votes = 150
 			}
-			// out already, with a poster, and seen by enough people that it isn't an obscure one (shows get fewer votes)
-			minVotes := 500
-			if media == "tv" {
-				minVotes = 150
-			}
-			if r.Adult || r.Poster == "" || r.Votes < minVotes || date == "" || date > now || (media != "movie" && media != "tv") {
+			if !okResult(r, media, votes) {
 				continue
 			}
-			h := r.hit(media)
-			if h.T = clean(h.T, 120); h.T == "" {
-				continue
-			}
-			c := cands[h.TM]
+			p := r.pick(media)
+			c := cands[p.TM]
 			if c == nil {
-				c = &cand{p: Pick{Hit: h, O: shortBlurb(r.Overview, 600)}, from: map[string]float64{}}
-				cands[h.TM] = c
-				order = append(order, h.TM)
+				c = &cand{p: p, from: map[string]float64{}}
+				cands[p.TM] = c
+				list = append(list, c)
 			}
 			s := favs[i].w * (1 - float64(rank)/25) // TMDB lists the closest first
 			c.score += s
 			c.from[favs[i].it.ID] += s
 		}
 	}
-	if failed != nil && (len(cands) == 0 || errors.Is(failed, errBadKey)) {
-		log.Println("picks:", failed)
-		failTMDB(w, failed)
-		return
+	if failed != nil && (len(list) == 0 || errors.Is(failed, errBadKey)) {
+		return nil, failed
 	}
-	list := make([]*cand, 0, len(order)) // in the order TMDB first listed them, so ties keep that order
-	mu.Lock()
-	for _, tm := range order {
-		if c := cands[tm]; dupLocked(c.p.T, c.p.Y, c.p.TM, "") == nil {
-			list = append(list, c)
-		}
-	}
-	mu.Unlock()
 	for _, c := range list {
 		why := make([]string, 0, len(c.from))
 		for id := range c.from {
@@ -1405,11 +1452,16 @@ func picks(w http.ResponseWriter, r *http.Request) {
 		slices.SortFunc(why, func(a, b string) int { return cmp.Or(cmp.Compare(c.from[b], c.from[a]), strings.Compare(a, b)) })
 		c.p.Why = why[:min(len(why), 2)]
 	}
-	// Best first, but each favorite gets its turn: every pick already like the same favorite makes the
-	// next one count a quarter less, so two well-loved titles don't fill the whole row.
+	return list, nil
+}
+
+// spread puts the best first, but each favorite gets its turn: every pick already like the same
+// favorite makes the next one count a quarter less, so two well-loved titles don't fill the whole row.
+func spread(list []*cand, most int) []Pick {
 	out := []Pick{}
 	used := map[string]int{}
-	for len(out) < pickMax && len(list) > 0 {
+	list = slices.Clone(list)
+	for len(out) < most && len(list) > 0 {
 		best, bestScore := 0, -1.0
 		for i, c := range list {
 			if s := c.score * math.Pow(0.75, float64(used[c.p.Why[0]])); s > bestScore {
@@ -1421,7 +1473,34 @@ func picks(w http.ResponseWriter, r *http.Request) {
 		out = append(out, c.p)
 		list = slices.Delete(list, best, best+1)
 	}
-	writeJSON(w, 200, map[string]any{"ready": true, "picks": out, "favs": len(favs)})
+	return out
+}
+
+// picks answers GET /api/picks. It goes online, so the lock is held only to read the list and,
+// at the end, to leave out what's on it.
+func picks(w http.ResponseWriter, r *http.Request) {
+	_, key, ok := signedIn(w, r)
+	if !ok {
+		return
+	}
+	if key == "" {
+		writeJSON(w, 200, map[string]any{"ready": false})
+		return
+	}
+	mu.Lock()
+	favs := favsLocked("")
+	mu.Unlock()
+	favs = favs[:min(len(favs), pickFavs)]
+	list, err := suggest(key, favs)
+	if err != nil {
+		log.Println("picks:", err)
+		failTMDB(w, err)
+		return
+	}
+	mu.Lock()
+	list = slices.DeleteFunc(list, func(c *cand) bool { return dupLocked(c.p.T, c.p.Y, c.p.TM, "") != nil })
+	mu.Unlock()
+	writeJSON(w, 200, map[string]any{"ready": true, "picks": spread(list, pickMax), "favs": len(favs)})
 }
 
 // posterWorker fills in posters and keeps a copy of each on the laptop, then (while a TMDB key is
@@ -1801,6 +1880,7 @@ func addItem(w http.ResponseWriter, r *http.Request, user string) {
 		in.R = map[string]float64{}
 	}
 	st.Items = append(st.Items, in)
+	delete(st.Wants, in.TM) // it's on the list now, so the vote on it is settled
 	changedLocked()
 	wakePosters()
 	log.Printf("%s added %q", user, in.T)
@@ -2019,6 +2099,8 @@ func main() {
 	mux.HandleFunc("GET /api/items/{id}/extras", extras)
 	mux.HandleFunc("GET /api/extras", extrasByTM)
 	mux.HandleFunc("GET /api/picks", picks)
+	mux.HandleFunc("GET /api/discover", discover)
+	mux.HandleFunc("POST /api/wants", vote)
 	mux.HandleFunc("GET /posters/{name}", posterFile)
 	mux.HandleFunc("GET /api/search", search)
 	mux.HandleFunc("POST /api/tmdb", setTMDB)
